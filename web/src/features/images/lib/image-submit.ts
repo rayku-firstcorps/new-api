@@ -59,6 +59,7 @@ export type SubmitFailure =
   | 'invalid'
   | 'unavailable'
   | 'unpriced'
+  | 'not_configured'
   | 'network'
   | 'unknown'
 
@@ -71,6 +72,7 @@ const FAILURE_BY_CODE: Partial<Record<string, SubmitFailure>> = {
   IMAGE_NOT_FOUND: 'invalid',
   IMAGE_MODULE_DISABLED: 'unavailable',
   IMAGE_MODEL_UNPRICED: 'unpriced',
+  IMAGE_GROUP_NOT_CONFIGURED: 'not_configured',
 }
 
 /** What went wrong with a submit, from the `IMAGE_*` code first and the HTTP status second. */

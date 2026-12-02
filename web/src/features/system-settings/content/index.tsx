@@ -53,6 +53,7 @@ const defaultContentSettings: ContentSettings = {
   'image_studio_setting.jobs_per_minute_per_user': 6,
   'image_studio_setting.job_timeout_seconds': 300,
   'image_studio_setting.showcase_hosts': '[]',
+  'image_studio_setting.group': '',
   'image_studio_setting.storage_driver': 'local',
   'image_studio_setting.local_dir': 'image-studio',
   'image_studio_setting.s3_endpoint': '',

@@ -27,12 +27,13 @@ import { imageKeys } from './query-keys'
 
 /**
  * Estimated cost of the request in USD (credit units), or `null` when `/api/pricing` cannot tell
- * (module off, token or expression billing, unknown group ratio). The pricing page may be
- * disabled, so a failed lookup is silent and the cost line shows a dash.
+ * (module off, token or expression billing, no group ratio). The ratio is the bound group's, from
+ * the studio config. The pricing page may be disabled, so a failed lookup is silent and the cost
+ * line shows a dash.
  */
 export function useImageEstimate(args: {
   model: string
-  group: string
+  groupRatio: number | null
   count: number
   enabled: boolean
 }): number | null {
@@ -48,12 +49,10 @@ export function useImageEstimate(args: {
   return useMemo(() => {
     if (!data) return null
     const pricing = data.data?.find((m) => m.model_name === args.model)
-    const ratio =
-      data.usable_group?.[args.group]?.ratio ?? data.group_ratio?.[args.group]
     return estimateImageUsd({
       pricing,
-      groupRatio: typeof ratio === 'number' ? ratio : undefined,
+      groupRatio: args.groupRatio ?? undefined,
       count: args.count,
     })
-  }, [data, args.model, args.group, args.count])
+  }, [data, args.model, args.groupRatio, args.count])
 }

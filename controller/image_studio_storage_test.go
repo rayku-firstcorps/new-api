@@ -108,6 +108,16 @@ func TestImageStudioSettingOptions(t *testing.T) {
 	require.NoError(t, model.UpdateOption(operation_setting.ImageStudioS3SecretOptionKey, "rotated-secret-value"))
 	assert.Equal(t, "rotated-secret-value", setting.S3Secret)
 
+	// The group for Images is one of the system's groups; empty means not set.
+	require.NoError(t, model.UpdateOption(prefix+"group", "vip"))
+	assert.Equal(t, "vip", setting.Group)
+	for _, bad := range []string{"no-such-group", "auto", strings.Repeat("g", 65)} {
+		require.Error(t, model.UpdateOption(prefix+"group", bad), bad)
+	}
+	assert.Equal(t, "vip", setting.Group)
+	require.NoError(t, model.UpdateOption(prefix+"group", ""))
+	assert.Empty(t, setting.Group)
+
 	// Invalid values are rejected before anything is stored or applied.
 	invalid := map[string]string{
 		prefix + "models":         `[{"model":"m","sizes":["10 x 10"],"qualities":["auto"],"max_n":1}]`,

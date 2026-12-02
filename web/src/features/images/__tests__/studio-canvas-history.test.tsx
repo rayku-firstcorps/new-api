@@ -104,10 +104,6 @@ function stubStudio(
         max_upload_bytes: 1024 * 1024,
       })
     }
-    if (url === '/api/user/self/groups') {
-      return ok({ default: { desc: 'Default', ratio: 1 } })
-    }
-    if (url === '/api/user/models') return ok(['gpt-image-2'])
     if (url === '/api/images/jobs') return ok({ items: activeJobs })
     if (url.startsWith('/api/images/jobs/')) return ok(activeJobs[0])
     if (url === '/api/images/links') return ok({ links: [] })

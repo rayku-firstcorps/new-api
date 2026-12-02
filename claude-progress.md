@@ -75,7 +75,7 @@ stage-signup-gallery（2026-12-02 开启）：广告推广注册 → 新用户�
 - 从基线 9fe63c982 升级的验证只在 P6 做过一次（三库通过）；之后的修复没有新增表或列。
 - 图库 / 画布 / 连线的读和删除不受 images 导航模块开关限制（写入受限）；模块开启但没有配置模型时仍可上传。
 - 更改本地目录或 S3 位置在已有图片时被拒绝，没有迁移工具。
-- 发布清单（所有者执行）：生产 nginx proxy_read_timeout / proxy_send_timeout / client_max_body_size（上传 10 MB）；/data/image-studio 挂载卷与备份；多节点需 S3 或共享卷；DEBUG=true 会把提示词写进服务器日志；配置 image_studio_setting 模型后再打开 HeaderNavModules.images；部署后确认 AutoMigrate 与 12 条种子。
+- 发布清单（所有者执行）：先绑定 Images 的分组（系统设置 → Image Studio → Group for Images），再打开 HeaderNavModules.images；生产 nginx proxy_read_timeout / proxy_send_timeout / client_max_body_size（上传 10 MB）；/data/image-studio 挂载卷与备份；多节点需 S3 或共享卷；DEBUG=true 会把提示词写进服务器日志；配置 image_studio_setting 模型后再打开 HeaderNavModules.images；部署后确认 AutoMigrate 与 12 条种子。
 - 一次性测试容器 imgstudio-test-mysql / imgstudio-test-pg 已于 2026-12-02 删除（含数据卷）；再做三库验证时需重新创建。本地 Docker 已改用 MySQL 8.4（new-api-mysql，127.0.0.1:33316，配置在 git 忽略的 docker-compose.override.yml），postgres 容器保留为回退。
 
 ### stage-signup-gallery 已确认决定（2026-12-02）
@@ -86,6 +86,14 @@ stage-signup-gallery（2026-12-02 开启）：广告推广注册 → 新用户�
 - 因 turnstile_check=true，G3 自动登录的做法：注册成功后重置 Turnstile 组件取新 token（最多等待约 15 秒），再调用登录；取不到则回退 /sign-in（现行为）。不绕过人机验证、不改后端。
 - 生产当前没有启用 OAuth，P8（内置浏览器）按默认实现，作为防御性改动。
 - 埋点契约已先行登记（web/src/lib/analytics/index.ts、whitelist.ts、service/analytics_whitelist.go、features/analytics/lib/labels.ts）：onboarding.start_chosen、auth.register_succeeded、images.welcome_shown / welcome_cta / welcome_dismissed / intent_used / next_step。
+
+### stage-image-studio 决定：Images 分组由管理员绑定（2026-12-02）
+
+- 用户在 Images 页面**不能**选择分组。管理员在系统设置「Image Studio」里绑定唯一一个分组（`image_studio_setting.group`，默认空）；绑定后所有用户的生图 / 编辑都在该分组里运行（渠道与分组倍率），覆盖用户自己的分组和可用分组。
+- 未绑定时新任务被拒绝：`422 IMAGE_GROUP_NOT_CONFIGURED`；页面提示「Image generation isn't set up yet.」，管理员有「Set it up」链接；图库 / Showcase / 画布 / 资料库照常浏览。
+- 实现：`service.ImageStudioGroup()` 是唯一取值点；`middleware.ImageStudioInternalAuth` 不再校验用户可用分组（只影响私有引擎，普通 API Key 与 Playground 不变），分组仍须存在于分组倍率表；`GET /api/images/config` 增加 `generation_configured`、`group_ratio`，`models` 限于该分组已启用的模型，不返回分组名。
+- 已知取舍：分组倍率仍走 relay 的 `GetGroupGroupRatio(用户分组, 绑定分组)`，若管理员给某个用户分组配置了「分组-分组特殊倍率」，该用户的实际价格用特殊倍率，而页面预估只用绑定分组的普通倍率。
+- 发布清单新增（所有者执行）：**先在系统设置里绑定 Images 的分组（并确认该分组有对应图片模型的渠道），再打开 HeaderNavModules.images**；未绑定时模块即使打开也无法生成。
 
 ### stage-image-studio 已确认决定
 

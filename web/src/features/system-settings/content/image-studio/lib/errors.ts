@@ -36,6 +36,7 @@ const SERVER_FIELD_TO_FORM: Record<string, FormField> = {
   qualities: 'models',
   max_n: 'models',
   showcase_hosts: 'showcase_hosts',
+  group: 'group',
   max_prompt_chars: 'max_prompt_chars',
   max_upload_bytes: 'max_upload_mb',
   max_images_per_user: 'max_images_per_user',

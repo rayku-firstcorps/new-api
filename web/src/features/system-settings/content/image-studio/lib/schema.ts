@@ -59,6 +59,8 @@ export type ImageStudioFormValues = {
   jobs_per_minute_per_user: number
   job_timeout_seconds: number
   showcase_hosts: string[]
+  /** The one group every image request runs in; empty = not set (generation is off). */
+  group: string
   storage_driver: StorageDriver
   local_dir: string
   s3_endpoint: string
@@ -135,6 +137,7 @@ export function settingsToFormValues(
       settings['image_studio_setting.jobs_per_minute_per_user'],
     job_timeout_seconds: settings['image_studio_setting.job_timeout_seconds'],
     showcase_hosts: parseHosts(settings['image_studio_setting.showcase_hosts']),
+    group: settings['image_studio_setting.group'] ?? '',
     storage_driver: driver === 's3' ? 's3' : 'local',
     local_dir: settings['image_studio_setting.local_dir'],
     s3_endpoint: settings['image_studio_setting.s3_endpoint'],
@@ -169,6 +172,7 @@ const PLAIN_FIELDS = [
   'max_running_jobs_per_user',
   'jobs_per_minute_per_user',
   'job_timeout_seconds',
+  'group',
   'storage_driver',
   'local_dir',
   's3_endpoint',
@@ -372,6 +376,12 @@ export function createImageStudioSchema(t: TFunction) {
         )
       }
     }),
+    group: z
+      .string()
+      .refine(
+        (value) => value !== 'auto' && value.length <= 64,
+        t('Choose one of the existing groups')
+      ),
     storage_driver: z.enum(STORAGE_DRIVERS),
     local_dir: z.string().refine(
       isValidLocalDir,

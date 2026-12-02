@@ -9,7 +9,6 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -37,8 +36,10 @@ func WithImageStudioCaller(ctx context.Context, caller ImageStudioCaller) contex
 
 // ImageStudioInternalAuth stands in for TokenAuth on the private image engine.
 // It does what TokenAuth and the Playground do for a session user: loads the
-// user, checks the status and that the group is usable, writes the user and
-// group to the context and sets up a temporary token bound to the group.
+// user, checks the status and that the group exists, writes the user and
+// group to the context and sets up a temporary token bound to the group. The
+// group need not be one the user could pick for an API key: the admin binds it
+// for every image job.
 //
 // The temporary token has Id 0 and UnlimitedQuota, so the token-quota steps of
 // the relay (reserve, decrement) run against no real token: the UPDATE
@@ -71,10 +72,10 @@ func ImageStudioInternalAuth() gin.HandlerFunc {
 		if group == "" {
 			group = userCache.Group
 		}
-		if _, ok := service.GetUserUsableGroups(userCache.Group)[group]; !ok {
-			abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgAuthTokenGroupForbidden, map[string]any{"Group": group}))
-			return
-		}
+		// The group is not checked against the user's usable groups: it is the
+		// one the admin bound for Images and the caller (the studio runner, the only
+		// code that can put one on the context) names it, whatever the user's own
+		// group is. It must still exist in the group ratio list, as for a token.
 		if !ratio_setting.ContainsGroupRatio(group) && group != "auto" {
 			abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgAuthTokenGroupDeprecated, map[string]any{"Group": group}))
 			return

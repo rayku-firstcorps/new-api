@@ -249,6 +249,9 @@ export const configSchema = z
     jobs_per_minute_per_user: positiveInt(6),
     job_timeout_seconds: positiveInt(300),
     showcase_hosts: stringList,
+    // An older server omits it: keep today's behaviour (configured).
+    generation_configured: z.boolean().catch(true),
+    group_ratio: z.number().positive().nullish().catch(null),
   })
   .transform((v): ImageStudioConfig => ({
     models: v.models.map((m) => ({
@@ -265,6 +268,8 @@ export const configSchema = z
     jobsPerMinute: v.jobs_per_minute_per_user,
     jobTimeoutSeconds: v.job_timeout_seconds,
     showcaseHosts: v.showcase_hosts,
+    generationConfigured: v.generation_configured,
+    groupRatio: v.group_ratio ?? null,
   }))
 
 export type ConfigDto = z.input<typeof configSchema>

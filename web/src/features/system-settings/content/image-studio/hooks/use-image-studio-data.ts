@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 
 import { getEnabledModels } from '@/features/channels/api'
+import { getGroups } from '@/features/users/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getImageStorageStatus, getUnpricedImageModels } from '../api'
@@ -27,6 +28,7 @@ export const imageStudioKeys = {
   storageStatus: ['image-studio', 'storage-status'] as const,
   enabledModels: ['image-studio', 'enabled-models'] as const,
   unpricedModels: ['image-studio', 'unpriced-models'] as const,
+  groups: ['image-studio', 'groups'] as const,
 }
 
 /** Whether the write-only S3 secret is set (the options list never returns it). */
@@ -56,6 +58,17 @@ export function useUnpricedImageModels() {
     queryKey: imageStudioKeys.unpricedModels,
     queryFn: getUnpricedImageModels,
     staleTime: 0,
+    meta: { errorToast: false },
+  })
+}
+
+/** Every group of the system, for the "Group for Images" choice; sorted, never fails the page. */
+export function useSystemGroups() {
+  return useQuery({
+    queryKey: imageStudioKeys.groups,
+    queryFn: async () => requireServerSuccess(await getGroups()),
+    select: (response) => [...(response.data ?? [])].sort(),
+    staleTime: 60_000,
     meta: { errorToast: false },
   })
 }

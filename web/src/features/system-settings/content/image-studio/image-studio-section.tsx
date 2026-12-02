@@ -18,12 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { TagInput } from '@/components/tag-input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Form,
   FormControl,
@@ -34,6 +36,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Separator } from '@/components/ui/separator'
 import { imageKeys } from '@/features/images/hooks/query-keys'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -56,6 +59,7 @@ import { IMAGE_STUDIO_LIMITS } from './constants'
 import {
   imageStudioKeys,
   useImageStorageStatus,
+  useSystemGroups,
 } from './hooks/use-image-studio-data'
 import { settingErrorOf } from './lib/errors'
 import {
@@ -91,6 +95,8 @@ export function ImageStudioSection(props: ImageStudioSectionProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const status = useImageStorageStatus()
+  const groups = useSystemGroups()
+  const groupTitleId = useId()
   const modelsTitleId = useId()
   const limitsTitleId = useId()
   const showcaseTitleId = useId()
@@ -161,6 +167,14 @@ export function ImageStudioSection(props: ImageStudioSectionProps) {
   )
 
   const isDirty = form.formState.isDirty
+  const boundGroup = form.watch('group')
+  // A saved group that no longer exists must stay selectable, or the form would silently change it.
+  const groupChoices = useMemo(() => {
+    const names = groups.data ?? []
+    return boundGroup === '' || names.includes(boundGroup)
+      ? names
+      : [boundGroup, ...names]
+  }, [groups.data, boundGroup])
   const limits = IMAGE_STUDIO_LIMITS
 
   return (
@@ -173,6 +187,58 @@ export function ImageStudioSection(props: ImageStudioSectionProps) {
             isSaving={save.isPending}
             saveLabel='Save image studio settings'
           />
+
+          <div
+            role='group'
+            aria-labelledby={groupTitleId}
+            className='flex min-w-0 flex-col gap-4'
+          >
+            <GroupHeading
+              id={groupTitleId}
+              title={t('Group for Images')}
+              hint={t(
+                "Every image request runs in this group (its channels and price ratio), whatever the user's own group."
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='group'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Group for Images')}</FormLabel>
+                  <FormControl>
+                    <NativeSelect
+                      className='w-full'
+                      {...field}
+                      value={field.value}
+                    >
+                      <NativeSelectOption value=''>
+                        {t('Not set (image generation off)')}
+                      </NativeSelectOption>
+                      {groupChoices.map((name) => (
+                        <NativeSelectOption key={name} value={name}>
+                          {name}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {boundGroup === '' && (
+              <Alert>
+                <TriangleAlert aria-hidden='true' />
+                <AlertDescription>
+                  {t(
+                    'No group is set, so nobody can generate or edit images. Browsing still works.'
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+
+          <Separator />
 
           <div
             role='group'

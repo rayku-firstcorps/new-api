@@ -173,7 +173,6 @@ describe('createImageJob', () => {
       quality: 'hd',
       count: 2,
       sourceRef: null,
-      group: 'default',
       canvasId: null,
     })
     expect(post.mock.calls[0][0]).toBe('/api/images/jobs')
@@ -184,7 +183,6 @@ describe('createImageJob', () => {
       size: '1024x1024',
       quality: 'hd',
       n: 2,
-      group: 'default',
       source_ref: undefined,
       canvas_id: undefined,
     })
@@ -208,7 +206,6 @@ describe('createImageJob', () => {
       quality: '',
       count: 1,
       sourceRef: null,
-      group: 'g',
       canvasId: null,
     }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(Error)
@@ -226,7 +223,6 @@ describe('createImageJob', () => {
         quality: '',
         count: 1,
         sourceRef: null,
-        group: 'g',
         canvasId: null,
       })
     ).rejects.toBeDefined()

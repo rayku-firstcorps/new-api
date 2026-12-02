@@ -63,11 +63,11 @@ export function GalleryWelcome(props: GalleryWelcomeProps) {
     props.active && capable && !flags.welcomeDismissed && own === 'none'
 
   const priced = visible && access === 'ok'
-  const options = useComposerOptions({ config: props.config, signedIn: priced })
+  const options = useComposerOptions({ config: props.config })
   const model = options.models[0]?.model ?? ''
   const perImageUsd = useImageEstimate({
     model,
-    group: options.group,
+    groupRatio: options.groupRatio,
     count: 1,
     enabled: priced && model !== '',
   })

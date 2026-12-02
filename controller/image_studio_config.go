@@ -1,8 +1,12 @@
 package controller
 
 import (
+	"slices"
+
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,12 +20,24 @@ func GetImageStudioConfig(c *gin.Context) {
 	if models == nil {
 		models = []operation_setting.ImageStudioModel{}
 	}
+	group := service.ImageStudioGroup()
+	var groupRatio *float64
+	if group != "" {
+		enabled := service.GetGroupsEnabledModels([]string{group})
+		models = slices.DeleteFunc(slices.Clone(models), func(entry operation_setting.ImageStudioModel) bool {
+			return !slices.Contains(enabled, entry.Model)
+		})
+		ratio := ratio_setting.GetGroupRatio(group)
+		groupRatio = &ratio
+	}
 	hosts := setting.ShowcaseHosts
 	if hosts == nil {
 		hosts = []string{}
 	}
 	common.ApiSuccess(c, gin.H{
 		"enabled":                   true,
+		"generation_configured":     group != "",
+		"group_ratio":               groupRatio,
 		"models":                    models,
 		"max_prompt_chars":          setting.MaxPromptChars,
 		"max_upload_bytes":          setting.MaxUploadBytes,

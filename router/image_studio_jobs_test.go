@@ -22,6 +22,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relay/helper"
@@ -84,6 +85,7 @@ func newImageJobGateway(t *testing.T, walletQuota int) *imageJobGateway {
 		},
 		MaxPromptChars: 200, MaxUploadBytes: 1 << 20, MaxImagesPerUser: 100, MaxRunningJobsPerUser: 2, JobsPerMinutePerUser: 50,
 		JobTimeoutSeconds: 60, StorageDriver: operation_setting.ImageStudioStorageLocal, LocalDir: t.TempDir(),
+		Group: "default",
 	}
 	t.Cleanup(func() {
 		*setting = previousSetting
@@ -408,7 +410,6 @@ func TestImageJobRequestRules(t *testing.T) {
 		"negative n":            {"n": -1},
 		"empty prompt":          {"prompt": "   "},
 		"prompt too long":       {"prompt": strings.Repeat("字", 201)},
-		"group not usable":      {"group": "vip-nobody-has"},
 		"model has no edit":     {"model": "text-only-image", "quality": "auto", "source_ref": "tpl_1"},
 		"bad idempotency key":   {"idempotency_key": "short"},
 		"source ref malformed":  {"source_ref": "img_UPPERCASE0000000000"},
@@ -671,4 +672,111 @@ func TestImageJobPriceRemovedAfterSubmitIsModelUnavailable(t *testing.T) {
 	assert.Nil(t, job["quota"])
 	assert.Empty(t, g.upstream.captured(), "an unpriced request never reaches the upstream")
 	assert.Equal(t, 1_000_000, g.wallet())
+}
+
+// The admin binds one group for Images and it is the authority: the job runs
+// in it (its channels, its ratio, its log row) although the user's own group
+// cannot use it, and a group sent by the browser is ignored.
+func TestImageJobRunsInTheBoundGroupWhateverTheUserGroupIs(t *testing.T) {
+	g := newImageJobGateway(t, 5_000_000)
+	const bound = "svip"
+	require.False(t, service.GroupInUserUsableGroups("default", bound), "precondition: the user's group cannot use the bound group")
+	previousRatios := ratio_setting.GroupRatio2JSONString()
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":2}`))
+	t.Cleanup(func() { require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(previousRatios)) })
+	channel := g.newChannel(constant.ChannelTypeOpenAI, "sk-upstream-secret")
+	channel.Models, channel.Group = imageJobModel+",text-only-image", bound
+	g.install(t, channel) // the only channel serves the bound group; "default" has none
+	operation_setting.GetImageStudioSetting().Group = bound
+
+	id := g.submit(g.userID, jobBody("key-group-0001", map[string]any{"group": "default"})) // the browser's group is ignored
+	job := g.settle(g.userID, id)
+	require.Equal(t, model.ImageJobSucceeded, job["status"], job["failure_reason"])
+	logs := g.consumeLogs()
+	require.Len(t, logs, 1)
+	assert.Equal(t, bound, logs[0].Group)
+	assert.Equal(t, "image-studio-"+bound, logs[0].TokenName)
+	assert.EqualValues(t, int(0.04*2*common.QuotaPerUnit), logs[0].Quota, "the bound group's ratio prices the request")
+	stored, err := model.GetImageJob(g.userID, id)
+	require.NoError(t, err)
+	assert.Equal(t, bound, stored.UsingGroup)
+	assert.Len(t, g.upstream.captured(), 1)
+}
+
+// No bound group (or one that no longer exists) blocks every new job with a
+// machine-readable code, and nothing is created, billed or sent upstream.
+func TestImageJobIsRefusedWhileNoGroupIsBound(t *testing.T) {
+	g := newImageJobGateway(t, 1_000_000)
+	setting := operation_setting.GetImageStudioSetting()
+	for name, group := range map[string]string{"empty": "", "unknown group": "deleted-group", "auto": "auto"} {
+		t.Run(name, func(t *testing.T) {
+			setting.Group = group
+			recorder, parsed := g.call(g.userID, http.MethodPost, "/api/images/jobs", jobBody("key-nogroup-001", map[string]any{"group": "default"}))
+			assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code, recorder.Body.String())
+			assert.Equal(t, "IMAGE_GROUP_NOT_CONFIGURED", parsed["code"])
+			var rows int64
+			require.NoError(t, model.DB.Model(&model.ImageJob{}).Count(&rows).Error)
+			assert.Zero(t, rows)
+			assert.Empty(t, g.upstream.captured())
+			assert.Equal(t, 1_000_000, g.wallet())
+		})
+	}
+}
+
+// A model the bound group has no channel for is not offered, even when the
+// user's own group has one.
+func TestImageJobModelMustBeEnabledInTheBoundGroup(t *testing.T) {
+	g := newImageJobGateway(t, 1_000_000)
+	operation_setting.GetImageStudioSetting().Group = "vip" // the channel serves "default" only
+	recorder, parsed := g.call(g.userID, http.MethodPost, "/api/images/jobs", jobBody("key-model-0001", nil))
+	assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "IMAGE_INVALID", parsed["code"])
+	assert.Empty(t, g.upstream.captured())
+}
+
+// The studio config tells the page whether generation is set up, offers only
+// the models the bound group serves, and carries the group's ratio for the cost
+// estimate. It never names the group.
+func TestImageStudioConfigDescribesTheBoundGroup(t *testing.T) {
+	newImageJobGateway(t, 1_000_000)
+	engine := gin.New()
+	engine.GET("/api/images/config", controller.GetImageStudioConfig)
+	read := func() (string, map[string]any) {
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/images/config", nil))
+		require.Equal(t, http.StatusOK, recorder.Code)
+		var parsed map[string]any
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &parsed))
+		return recorder.Body.String(), jobData(parsed)
+	}
+	modelNames := func(data map[string]any) []string {
+		names := []string{}
+		models, _ := data["models"].([]any)
+		for _, entry := range models {
+			names = append(names, entry.(map[string]any)["model"].(string))
+		}
+		return names
+	}
+	setting := operation_setting.GetImageStudioSetting()
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1.5,"vip":1,"svip":1}`))
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":1}`))
+	})
+
+	body, data := read() // bound to "default", which serves both configured models
+	assert.Equal(t, true, data["generation_configured"])
+	assert.Equal(t, 1.5, data["group_ratio"])
+	assert.ElementsMatch(t, []string{imageJobModel, "text-only-image"}, modelNames(data))
+	assert.NotContains(t, body, `"default"`, "the group's name is not exposed")
+
+	setting.Group = "vip" // serves neither model
+	_, data = read()
+	assert.Equal(t, true, data["generation_configured"])
+	assert.Empty(t, modelNames(data))
+
+	setting.Group = ""
+	_, data = read()
+	assert.Equal(t, false, data["generation_configured"])
+	assert.Nil(t, data["group_ratio"])
+	assert.ElementsMatch(t, []string{imageJobModel, "text-only-image"}, modelNames(data), "unbound: the list is shown as configured")
 }

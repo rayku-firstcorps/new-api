@@ -234,6 +234,7 @@ export type ContentSettings = {
   'image_studio_setting.jobs_per_minute_per_user': number
   'image_studio_setting.job_timeout_seconds': number
   'image_studio_setting.showcase_hosts': string
+  'image_studio_setting.group': string
   'image_studio_setting.storage_driver': string
   'image_studio_setting.local_dir': string
   'image_studio_setting.s3_endpoint': string

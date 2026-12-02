@@ -35,6 +35,7 @@ import {
   CostLine,
   FirstRunHint,
   GenerateButton,
+  NotConfiguredNotice,
   SubmitFailureNotice,
 } from './composer-parts'
 import { ParamFields } from './param-fields'
@@ -63,7 +64,8 @@ export function ComposerPanel(props: ComposerPanelProps) {
   const [rootRef, wide] = useWideLayout()
   const { composer, options, config } = props
   const { params, model } = composer
-  const generating = props.access === 'ok'
+  const configured = options.configured
+  const generating = props.access === 'ok' && configured
   const disabled = !generating || props.submit.pending
   const noModels = options.models.length === 0
   const { setSourceRef } = composer
@@ -85,22 +87,15 @@ export function ComposerPanel(props: ComposerPanelProps) {
 
   const estimate = useImageEstimate({
     model: params.model,
-    group: options.group,
+    groupRatio: options.groupRatio,
     count: params.count,
     enabled: generating && params.model !== '',
   })
 
   const submit = useCallback(async () => {
     if (!generating || props.submit.pending || !composer.validate()) return
-    await props.submit.submit(params, options.group, props.canvasId ?? null)
-  }, [
-    generating,
-    props.submit,
-    props.canvasId,
-    composer,
-    params,
-    options.group,
-  ])
+    await props.submit.submit(params, props.canvasId ?? null)
+  }, [generating, props.submit, props.canvasId, composer, params])
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -137,9 +132,7 @@ export function ComposerPanel(props: ComposerPanelProps) {
 
       {noModels ? (
         <p role='status' className='text-muted-foreground text-sm'>
-          {options.failed
-            ? t("Couldn't load your image models. Try again later.")
-            : t('No image models are available yet.')}
+          {t('No image models are available yet.')}
         </p>
       ) : (
         <ParamFields
@@ -149,17 +142,16 @@ export function ComposerPanel(props: ComposerPanelProps) {
           model={model}
           params={params}
           errors={composer.errors}
-          groups={options.groups}
-          group={options.group}
           onModel={composer.setModel}
           onSize={composer.setSize}
           onQuality={composer.setQuality}
           onCount={composer.setCount}
-          onGroup={options.setGroup}
         />
       )}
 
       <CoercedNotice changed={composer.changed} />
+
+      {!configured && <NotConfiguredNotice />}
 
       {model?.supportsEdit && props.access !== 'signed_out' && (
         <SourceField
@@ -184,6 +176,7 @@ export function ComposerPanel(props: ComposerPanelProps) {
         <div className={cn(wide ? 'w-56 shrink-0' : undefined)}>
           <GenerateButton
             access={props.access}
+            configured={configured}
             editing={params.sourceRef !== null}
             pending={props.submit.pending}
             noModels={noModels}

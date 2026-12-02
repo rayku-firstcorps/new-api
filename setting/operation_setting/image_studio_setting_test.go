@@ -69,6 +69,12 @@ func TestValidateImageStudioOption(t *testing.T) {
 		{"secret newline", "s3_secret", "a\nb", false},
 		{"secret empty", "s3_secret", "", true},
 		{"path style bad", "s3_force_path_style", "yes", false},
+		{"group empty means not set", "group", "", true},
+		{"group named", "group", "images-pool", true},
+		{"group auto", "group", "auto", false},
+		{"group too long", "group", strings.Repeat("g", 65), false},
+		{"group padded", "group", " vip", false},
+		{"group newline", "group", "vip\nx", false},
 	}
 	for _, tc := range tests {
 		err := ValidateImageStudioOption(ImageStudioOptionPrefix+tc.key, tc.value)

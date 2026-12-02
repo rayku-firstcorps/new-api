@@ -102,6 +102,12 @@ type Stub = {
   active?: Record<string, unknown>[]
   /** What `GET /api/images/jobs/:id` answers. */
   job?: Record<string, unknown>
+  /** `false` = no group is bound for Images (`generation_configured`). */
+  configured?: boolean
+  /** The bound group's price ratio from the config. */
+  groupRatio?: number
+  /** A flat per-image price served by `/api/pricing`. */
+  price?: number
 }
 
 function stubApi(stub: Stub = {}) {
@@ -112,12 +118,15 @@ function stubApi(stub: Stub = {}) {
         models: stub.models ?? MODELS,
         max_prompt_chars: stub.maxPromptChars ?? 1000,
         max_upload_bytes: 1024 * 1024,
+        generation_configured: stub.configured,
+        group_ratio: stub.groupRatio,
       })
     }
-    if (url === '/api/user/self/groups') {
-      return ok({ default: { desc: 'Default', ratio: 1 } })
+    if (url === '/api/pricing' && stub.price !== undefined) {
+      return ok([
+        { model_name: 'gpt-image-2', quota_type: 1, model_price: stub.price },
+      ])
     }
-    if (url === '/api/user/models') return ok(['gpt-image-2', 'basic-image'])
     if (url === '/api/images/jobs') return ok({ items: stub.active ?? [] })
     if (url === `/api/images/jobs/${JOB}`) return ok(stub.job ?? wireJob())
     if (url === '/api/images') return ok({ items: [], next_cursor: null })
@@ -167,6 +176,84 @@ beforeEach(() => setAuth(member(1000)))
 afterEach(() => {
   vi.restoreAllMocks()
   setAuth(null, 'checking')
+})
+
+describe('the group for Images', () => {
+  it('offers no group choice, even to an account that may use several groups', async () => {
+    stubApi()
+    renderStudio()
+    await composer()
+
+    expect(screen.queryByLabelText('Group')).toBeNull()
+    expect(screen.getByLabelText('Model')).toBeInTheDocument()
+  })
+
+  it('prices the estimate with the bound group ratio from the config', async () => {
+    stubApi({ price: 0.04, groupRatio: 2 })
+    const user = userEvent.setup()
+    renderStudio()
+    await user.type(await composer(), 'a red kite')
+
+    expect(await screen.findByText('$0.08')).toBeInTheDocument()
+  })
+
+  it('blocks generating and tells a member it is not set up, without a settings link', async () => {
+    const post = stubApi({ configured: false })
+    renderStudio()
+
+    expect(
+      await screen.findByText("Image generation isn't set up yet.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: 'Set it up' })).toBeNull()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('links an admin to the Image studio settings from the notice', async () => {
+    stubApi({ configured: false })
+    setAuth({ ...member(1000), role: 10 })
+    renderStudio()
+
+    expect(
+      await screen.findByRole('link', { name: 'Set it up' })
+    ).toHaveAttribute('href', '/system-settings/content/$section')
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled()
+  })
+
+  it('treats a server that does not send the flag as configured', async () => {
+    stubApi()
+    renderStudio()
+
+    expect(
+      await screen.findByRole('button', { name: 'Generate' })
+    ).toBeEnabled()
+    expect(screen.queryByText("Image generation isn't set up yet.")).toBeNull()
+  })
+
+  it('says it is not set up when the server refuses a job for lack of a bound group', async () => {
+    const post = stubApi()
+    const refusal = new AxiosError('Request failed with status code 422')
+    refusal.response = {
+      status: 422,
+      data: { success: false, code: 'IMAGE_GROUP_NOT_CONFIGURED' },
+      statusText: '',
+      headers: {},
+      config: {} as never,
+    }
+    post.mockRejectedValue(refusal)
+    const user = userEvent.setup()
+    renderStudio()
+
+    await user.type(await composer(), 'a red kite')
+    await user.type(
+      screen.getByRole('textbox', { name: 'Prompt' }),
+      '{Control>}{Enter}{/Control}'
+    )
+
+    expect(
+      await screen.findByText("Image generation isn't set up yet.")
+    ).toBeInTheDocument()
+  })
 })
 
 describe('composer access states', () => {
@@ -238,8 +325,8 @@ describe('submitting from the keyboard', () => {
       size: '1536x1024',
       quality: 'low',
       n: 1,
-      group: 'default',
     })
+    expect(body).not.toHaveProperty('group')
     expect(await screen.findByText('Waiting in the queue')).toBeInTheDocument()
   })
 

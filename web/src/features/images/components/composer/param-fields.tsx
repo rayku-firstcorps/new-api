@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import type { GroupOption } from '@/features/playground/types'
 import { cn } from '@/lib/utils'
 
 import { COMPOSER_FIELD_ATTR } from '../../lib/image-composer'
@@ -34,13 +33,10 @@ export type ParamFieldsProps = {
   model: ImageModelConfig | undefined
   params: ImageParams
   errors: ImageParamErrors
-  groups: readonly GroupOption[]
-  group: string
   onModel: (model: string) => void
   onSize: (size: string) => void
   onQuality: (quality: string) => void
   onCount: (count: number) => void
-  onGroup: (group: string) => void
 }
 
 function Field(props: {
@@ -60,15 +56,14 @@ function Field(props: {
 }
 
 /**
- * Model, size, quality, number of images and (when the user may bill to several groups) the
- * group. Each select lists only what the chosen model offers; the composer hook keeps the
- * values valid, so there is no free text here.
+ * Model, size, quality and number of images. Each select lists only what the chosen model
+ * offers; the composer hook keeps the values valid, so there is no free text here. There is no
+ * group to choose: every request runs in the group an admin bound for Images.
  */
 export function ParamFields(props: ParamFieldsProps) {
   const { t } = useTranslation()
   const model = props.model
   const counts = Array.from({ length: model?.maxImages ?? 1 }, (_, i) => i + 1)
-  const showGroup = props.groups.length > 1
 
   return (
     <div
@@ -151,23 +146,6 @@ export function ParamFields(props: ParamFieldsProps) {
           ))}
         </NativeSelect>
       </Field>
-      {showGroup && (
-        <Field id='image-group' label={t('Group')}>
-          <NativeSelect
-            id='image-group'
-            className='w-full'
-            disabled={props.disabled}
-            value={props.group}
-            onChange={(e) => props.onGroup(e.target.value)}
-          >
-            {props.groups.map((g) => (
-              <NativeSelectOption key={g.value} value={g.value}>
-                {g.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-      )}
     </div>
   )
 }

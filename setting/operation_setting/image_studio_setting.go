@@ -15,6 +15,7 @@ import (
 const (
 	ImageStudioOptionPrefix      = "image_studio_setting."
 	ImageStudioS3SecretOptionKey = "image_studio_setting.s3_secret"
+	ImageStudioGroupOptionKey    = "image_studio_setting.group"
 	ImageStudioStorageLocal      = "local"
 	ImageStudioStorageS3         = "s3"
 	ImageStudioDefaultLocalDir   = "image-studio"
@@ -58,6 +59,10 @@ type ImageStudioSetting struct {
 	JobsPerMinutePerUser  int                `json:"jobs_per_minute_per_user"`
 	JobTimeoutSeconds     int                `json:"job_timeout_seconds"`
 	ShowcaseHosts         []string           `json:"showcase_hosts"`
+	// Group is the one group every image job runs in (its channels and its
+	// price ratio), whatever group the user belongs to. Empty means image
+	// generation is not configured and new jobs are refused.
+	Group string `json:"group"`
 
 	StorageDriver string `json:"storage_driver"`
 	// LocalDir is relative to the working directory unless absolute. With
@@ -226,6 +231,12 @@ func ValidateImageStudioOption(key, value string) error {
 		return validateImageStudioIntRange(value, 1, 600, field)
 	case "job_timeout_seconds":
 		return validateImageStudioIntRange(value, 30, 1800, field)
+	case "group":
+		// That the group exists is checked where the group list is reachable
+		// (model.validateOptionValue); this package cannot import ratio_setting.
+		if value == "auto" || value != strings.TrimSpace(value) || utf8.RuneCountInString(value) > 64 || strings.ContainsAny(value, "\r\n\x00") {
+			return imageStudioInvalid(field)
+		}
 	case "storage_driver":
 		if value != ImageStudioStorageLocal && value != ImageStudioStorageS3 {
 			return imageStudioInvalid(field)

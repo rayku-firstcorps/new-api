@@ -105,6 +105,11 @@ beforeEach(() => {
     if (url === '/api/admin/images/unpriced-models') {
       return { data: { success: true, data: { models: unpricedModels } } }
     }
+    if (url === '/api/group/') {
+      return {
+        data: { success: true, data: ['vip', 'default', 'images-pool'] },
+      }
+    }
     if (url === '/api/channel/models_enabled') {
       return { data: { success: true, data: ['gpt-image-1', 'other-model'] } }
     }
@@ -166,6 +171,109 @@ test('shows no price warning when every listed model is priced', async () => {
     expect(api.get).toHaveBeenCalledWith('/api/admin/images/unpriced-models')
   )
   expect(within(row).queryByText(/This model has no price set/)).toBeNull()
+})
+
+test('lists the system groups with a "not set" choice and warns while no group is bound', async () => {
+  renderSection()
+
+  const select = await screen.findByRole('combobox', {
+    name: 'Group for Images',
+  })
+  await waitFor(() =>
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
+      'Not set (image generation off)',
+      'default',
+      'images-pool',
+      'vip',
+    ])
+  )
+  expect(select).toHaveValue('')
+  expect(
+    screen.getByText(/No group is set, so nobody can generate or edit images/)
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText(/Every image request runs in this group/)
+  ).toBeInTheDocument()
+})
+
+test('shows the bound group without the warning, even when the group no longer exists', async () => {
+  renderSection({ 'image_studio_setting.group': 'old-pool' })
+
+  const select = await screen.findByRole('combobox', {
+    name: 'Group for Images',
+  })
+  expect(select).toHaveValue('old-pool')
+  expect(
+    screen.queryByText(/No group is set, so nobody can generate or edit images/)
+  ).toBeNull()
+})
+
+test('choosing a group saves only that option and hides the warning', async () => {
+  const user = userEvent.setup()
+  renderSection()
+  const select = await screen.findByRole('combobox', {
+    name: 'Group for Images',
+  })
+  await within(select).findByRole('option', { name: 'images-pool' })
+
+  await user.selectOptions(select, 'images-pool')
+  await user.click(saveButton())
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
+  expect(putBodies()).toEqual([
+    { key: 'image_studio_setting.group', value: 'images-pool' },
+  ])
+  await waitFor(() =>
+    expect(
+      screen.queryByText(
+        /No group is set, so nobody can generate or edit images/
+      )
+    ).toBeNull()
+  )
+})
+
+test('clearing the group saves an empty value, which turns generation off', async () => {
+  const user = userEvent.setup()
+  renderSection({ 'image_studio_setting.group': 'images-pool' })
+  const select = await screen.findByRole('combobox', {
+    name: 'Group for Images',
+  })
+
+  await user.selectOptions(select, '')
+  await user.click(saveButton())
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
+  expect(putBodies()).toEqual([
+    { key: 'image_studio_setting.group', value: '' },
+  ])
+})
+
+test('a server rejection of the group is shown on the group field', async () => {
+  vi.mocked(api.put).mockResolvedValue({
+    data: {
+      success: false,
+      message: 'Invalid image studio setting: group',
+      message_key: 'Invalid image studio setting: {{field}}',
+      message_params: { field: 'group' },
+    },
+  })
+  const user = userEvent.setup()
+  renderSection()
+  const select = await screen.findByRole('combobox', {
+    name: 'Group for Images',
+  })
+  await within(select).findByRole('option', { name: 'vip' })
+
+  await user.selectOptions(select, 'vip')
+  await user.click(saveButton())
+
+  expect(
+    await screen.findByText('Invalid image studio setting: group')
+  ).toBeInTheDocument()
 })
 
 test('saving with no edits sends no option request', async () => {

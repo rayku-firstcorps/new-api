@@ -88,9 +88,9 @@ describe('useImageSubmit idempotency', () => {
       .mockResolvedValueOnce({ data: acceptedBody })
     const { result } = setup()
 
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
     expect(result.current.failure).toBe('network')
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
 
     const [first, second] = sentKeys(post)
     expect(first).toBeTruthy()
@@ -104,10 +104,8 @@ describe('useImageSubmit idempotency', () => {
       .mockResolvedValueOnce({ data: acceptedBody })
     const { result } = setup()
 
-    await act(() => result.current.submit(params, 'default'))
-    await act(() =>
-      result.current.submit({ ...params, prompt: 'a blue kite' }, 'default')
-    )
+    await act(() => result.current.submit(params))
+    await act(() => result.current.submit({ ...params, prompt: 'a blue kite' }))
 
     const [first, second] = sentKeys(post)
     expect(second).not.toBe(first)
@@ -117,8 +115,8 @@ describe('useImageSubmit idempotency', () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: acceptedBody })
     const { result, onAccepted } = setup()
 
-    await act(() => result.current.submit(params, 'default'))
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
+    await act(() => result.current.submit(params))
 
     const [first, second] = sentKeys(post)
     expect(second).not.toBe(first)
@@ -132,9 +130,9 @@ describe('useImageSubmit idempotency', () => {
       .mockResolvedValueOnce({ data: acceptedBody })
     const { result } = setup()
 
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
     expect(result.current.failure).toBe('quota')
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
 
     const [first, second] = sentKeys(post)
     expect(second).not.toBe(first)
@@ -150,9 +148,9 @@ describe('useImageSubmit idempotency', () => {
 
     let first: Promise<unknown> = Promise.resolve()
     act(() => {
-      first = result.current.submit(params, 'default')
+      first = result.current.submit(params)
     })
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
     expect(post).toHaveBeenCalledTimes(1)
 
     await act(async () => {
@@ -165,11 +163,12 @@ describe('useImageSubmit idempotency', () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: acceptedBody })
     const { result } = setup()
 
-    await act(() => result.current.submit(params, 'default'))
+    await act(() => result.current.submit(params))
 
     const [url, body] = post.mock.calls[0] ?? []
     expect(url).toBe('/api/images/jobs')
     expect(String(url)).not.toContain('kite')
-    expect(body).toMatchObject({ prompt: 'a red kite', group: 'default', n: 1 })
+    expect(body).toMatchObject({ prompt: 'a red kite', n: 1 })
+    expect(body).not.toHaveProperty('group') // the server runs every job in the bound group
   })
 })

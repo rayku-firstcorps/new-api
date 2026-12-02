@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { formatCurrencyFromUSD, formatQuotaWithCurrency } from '@/lib/currency'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 import type { SubmitFailure } from '../../lib/image-submit'
@@ -97,6 +98,8 @@ export function SubmitFailureNotice(props: { failure: SubmitFailure | null }) {
     text = t(
       'This model has no price set yet. Ask an administrator to set its price.'
     )
+  } else if (props.failure === 'not_configured') {
+    text = t("Image generation isn't set up yet.")
   } else if (props.failure === 'network') {
     text = t(
       "We couldn't reach the server. Try again; you will not be charged twice."
@@ -116,8 +119,35 @@ export function SubmitFailureNotice(props: { failure: SubmitFailure | null }) {
   )
 }
 
+/**
+ * No group is bound for Images yet, so generating and editing are off. An admin gets the link to
+ * the setting; everyone else only learns that it is not set up (browsing still works).
+ */
+export function NotConfiguredNotice() {
+  const { t } = useTranslation()
+  const isAdmin = useAuthStore((s) => (s.auth.user?.role ?? 0) >= ROLE.ADMIN)
+  return (
+    <Alert>
+      <AlertDescription>
+        {t("Image generation isn't set up yet.")}{' '}
+        {isAdmin && (
+          <Link
+            to='/system-settings/content/$section'
+            params={{ section: 'image-studio' }}
+            className='font-medium underline'
+          >
+            {t('Set it up')}
+          </Link>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 export type GenerateButtonProps = {
   access: ImageAccess
+  /** An admin has bound a group for Images. */
+  configured: boolean
   /** The request edits an image. */
   editing: boolean
   pending: boolean
@@ -145,7 +175,11 @@ export function GenerateButton(props: GenerateButtonProps) {
       </Button>
     )
   }
-  const disabled = props.access !== 'ok' || props.noModels || props.pending
+  const disabled =
+    props.access !== 'ok' ||
+    !props.configured ||
+    props.noModels ||
+    props.pending
   return (
     <Button type='submit' size='lg' className='w-full' disabled={disabled}>
       {props.pending && <Spinner className='size-4' aria-hidden='true' />}

@@ -93,6 +93,13 @@ export type ImageStudioConfig = {
   jobTimeoutSeconds: number
   /** Exact https host names showcase images may use. */
   showcaseHosts: string[]
+  /**
+   * An admin has bound the group every image request runs in. `false` blocks generating and
+   * editing (browsing still works). An older server that does not send it counts as configured.
+   */
+  generationConfigured: boolean
+  /** The bound group's price ratio, for the cost estimate; `null` when unknown. */
+  groupRatio: number | null
 }
 
 export type ImageParams = {
@@ -140,7 +147,6 @@ export type ImageJob = {
 /** What `POST /api/images/jobs` takes. `idempotencyKey` stays in memory only. */
 export type CreateImageJobInput = ImageParams & {
   idempotencyKey: string
-  group: string
   canvasId: string | null
 }
 

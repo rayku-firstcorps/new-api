@@ -55,8 +55,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => router.navigate,
   useRouterState: (opts: {
     select: (s: { location: { href: string; searchStr: string } }) => unknown
-  }) =>
-    opts.select({ location: { href: '/images/gallery', searchStr: '' } }),
+  }) => opts.select({ location: { href: '/images/gallery', searchStr: '' } }),
 }))
 vi.mock('@/components/layout', () => ({
   PublicLayout: (props: { children: ReactNode }) => <div>{props.children}</div>,
@@ -125,6 +124,7 @@ function stubApi(stub: { mine?: unknown[]; price?: number | null } = {}) {
           },
         ],
         showcase_hosts: [],
+        group_ratio: 1,
       })
     }
     if (url === '/api/image-generation/templates') {
@@ -133,20 +133,22 @@ function stubApi(stub: { mine?: unknown[]; price?: number | null } = {}) {
     if (url === '/api/images') {
       return ok({ items: stub.mine ?? [], next_cursor: null })
     }
-    if (url === '/api/user/self/groups') {
-      return ok({ default: { desc: 'Default', ratio: 1 } })
-    }
-    if (url === '/api/user/models') return ok(['gpt-image-2'])
     if (url === '/api/subscription/self') return ok({ subscriptions: [] })
     if (url === '/api/pricing') {
       const price = stub.price === undefined ? 0.04 : stub.price
       return {
         data: {
           success: true,
-          data: price === null ? [] : [
-            { model_name: 'gpt-image-2', quota_type: 1, model_price: price },
-          ],
-          group_ratio: { default: 1 },
+          data:
+            price === null
+              ? []
+              : [
+                  {
+                    model_name: 'gpt-image-2',
+                    quota_type: 1,
+                    model_price: price,
+                  },
+                ],
         },
       }
     }
@@ -166,7 +168,8 @@ function renderPage(search: GallerySearch = {}) {
   )
 }
 
-const panel = () => screen.queryByRole('region', { name: 'Make your first image' })
+const panel = () =>
+  screen.queryByRole('region', { name: 'Make your first image' })
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -189,8 +192,9 @@ describe('welcome panel display conditions', () => {
     setAuth(member(GIFT))
     renderPage()
 
-    expect(await screen.findByRole('region', { name: 'Make your first image' }))
-      .toBeInTheDocument()
+    expect(
+      await screen.findByRole('region', { name: 'Make your first image' })
+    ).toBeInTheDocument()
     expect(await screen.findByText(/about 75 images/)).toBeInTheDocument()
     expect(track).toHaveBeenCalledWith('images.welcome_shown')
     expect(
@@ -284,7 +288,9 @@ describe('welcome panel actions', () => {
     setAuth(member(GIFT))
     renderPage()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Dismiss' })
+    )
 
     expect(put).toHaveBeenCalledWith('/api/user/onboarding', {
       images_welcome_dismissed: true,
@@ -322,7 +328,9 @@ describe('welcome panel actions', () => {
     })
     renderPage()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Dismiss' })
+    )
     expect(put).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(panel()).toBeNull())
   })

@@ -93,7 +93,7 @@ describe('submit events', () => {
     )
 
     await act(async () => {
-      await result.current.submit(params, 'default', null)
+      await result.current.submit(params, null)
     })
 
     expect(trackFeature).toHaveBeenCalledTimes(1)
@@ -115,7 +115,6 @@ describe('submit events', () => {
     await act(async () => {
       await result.current.submit(
         { ...params, sourceRef: 'img_bbbbbbbbbbbbbbbbbbbb' },
-        'default',
         null
       )
     })
@@ -141,7 +140,7 @@ describe('submit events', () => {
     )
 
     await act(async () => {
-      await result.current.submit(params, 'default', null)
+      await result.current.submit(params, null)
     })
 
     expect(trackFeature).not.toHaveBeenCalled()

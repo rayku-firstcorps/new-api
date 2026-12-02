@@ -14,13 +14,15 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service/imagestore"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 )
 
 // Image studio jobs: validation and submission (this file) and background
 // execution (image_studio_runner.go).
 //
 // A job is executed by calling the gateway's own /v1/images/generations or
-// /v1/images/edits chain in process, as the session user and the chosen group
+// /v1/images/edits chain in process, as the session user and the group the
+// admin bound for Images (ImageStudioGroup)
 // (see router/image_studio_engine.go), so channel selection, pre-consume,
 // settlement, refunds and the consume log are exactly those of an API call.
 // Nothing in this package touches billing code.
@@ -32,7 +34,21 @@ var (
 	ErrImageSourceUnsupported = errors.New("image source is not supported")
 	// ErrImageModelUnpriced: the relay would refuse the model for lack of a price.
 	ErrImageModelUnpriced = errors.New("image model has no price")
+	// ErrImageGroupNotConfigured: no group is bound for Images, so no job may start.
+	ErrImageGroupNotConfigured = errors.New("image studio group is not configured")
 )
+
+// ImageStudioGroup is the one group every image job runs in: the admin binds
+// it in the image studio setting, and it overrides the user's own group and
+// usable groups. It is "" while nothing valid is bound (empty, "auto", or a
+// group that no longer exists), which means image generation is off.
+func ImageStudioGroup() string {
+	group := operation_setting.GetImageStudioSetting().Group
+	if group == "" || group == "auto" || !ratio_setting.ContainsGroupRatio(group) {
+		return ""
+	}
+	return group
+}
 
 // ImageJobInvalidError names the request field that was refused.
 type ImageJobInvalidError struct{ Field string }
@@ -122,7 +138,6 @@ type ImageStudioJobRequest struct {
 	Size           string
 	Quality        string
 	N              int
-	Group          string
 	// SourceRef (img_… or tpl_N) makes the job an edit of that image.
 	SourceRef string
 	// CanvasID is the public id of the canvas that receives the results; empty
@@ -174,7 +189,7 @@ func WaitImageStudioJobs(ctx context.Context) {
 	}
 }
 
-// CreateImageStudioJob validates a request against the settings, the user's
+// CreateImageStudioJob validates a request against the settings, the bound
 // group and the source, then stores the job as queued (or returns the job of
 // an earlier submission with the same idempotency key, created == false).
 // Execution is started with StartImageStudioJob. Every rule is enforced here;
@@ -182,6 +197,10 @@ func WaitImageStudioJobs(ctx context.Context) {
 func CreateImageStudioJob(req ImageStudioJobRequest) (job *model.ImageJob, created bool, err error) {
 	setting := *operation_setting.GetImageStudioSetting()
 
+	group := ImageStudioGroup()
+	if group == "" {
+		return nil, false, ErrImageGroupNotConfigured
+	}
 	if !model.IsImageIdempotencyKey(req.IdempotencyKey) {
 		return nil, false, invalidImageJob("idempotency_key")
 	}
@@ -213,19 +232,9 @@ func CreateImageStudioJob(req ImageStudioJobRequest) (job *model.ImageJob, creat
 	if err != nil {
 		return nil, false, err
 	}
-	group := req.Group
-	if group == "" {
-		group = user.Group
-	}
-	usable := GetUserUsableGroups(user.Group)
-	if _, ok := usable[group]; !ok {
-		return nil, false, invalidImageJob("group")
-	}
-	groups := []string{group}
-	if group == "auto" {
-		groups = GetUserAutoGroup(user.Group)
-	}
-	if !slices.Contains(GetGroupsEnabledModels(groups), req.Model) {
+	// The bound group is the authority: the user's own group and usable groups
+	// are not consulted. The model must be enabled in that group.
+	if !slices.Contains(GetGroupsEnabledModels([]string{group}), req.Model) {
 		return nil, false, invalidImageJob("model")
 	}
 

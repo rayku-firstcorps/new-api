@@ -362,6 +362,9 @@ func validateOptionValue(key string, value string) error {
 	if err := operation_setting.ValidateImageStudioOption(key, value); err != nil {
 		return err
 	}
+	if key == operation_setting.ImageStudioGroupOptionKey && value != "" && !ratio_setting.ContainsGroupRatio(value) {
+		return common.NewMessage("Invalid image studio setting: {{field}}", map[string]any{"field": "group"})
+	}
 	if err := validateImageStudioStorageMove(key, value); err != nil {
 		return err
 	}

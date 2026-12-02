@@ -115,12 +115,9 @@ function stubApi(stub: Stub = {}) {
         ],
         max_prompt_chars: 1000,
         max_upload_bytes: 1024 * 1024,
+        group_ratio: 1,
       })
     }
-    if (url === '/api/user/self/groups') {
-      return ok({ default: { desc: 'Default', ratio: 1 } })
-    }
-    if (url === '/api/user/models') return ok(['gpt-image-2'])
     if (url === '/api/images/canvases/active') {
       return ok({
         canvas: {
@@ -170,7 +167,6 @@ function stubApi(stub: Stub = {}) {
                     model_price: price,
                   },
                 ],
-          group_ratio: { default: 1 },
         },
       }
     }
@@ -231,7 +227,10 @@ describe('first-run cost hint', () => {
 
     await screen.findByRole('button', { name: 'Generate' })
     expect(screen.queryByText(HINT)).toBeNull()
-    expect(track).not.toHaveBeenCalledWith('images.intent_used', expect.anything())
+    expect(track).not.toHaveBeenCalledWith(
+      'images.intent_used',
+      expect.anything()
+    )
   })
 
   it('is not shown to a user who already has images', async () => {
@@ -292,7 +291,10 @@ describe('next steps after the first image', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(put).toHaveBeenCalledTimes(1)
-    expect(track).not.toHaveBeenCalledWith('images.next_step', expect.anything())
+    expect(track).not.toHaveBeenCalledWith(
+      'images.next_step',
+      expect.anything()
+    )
     await waitFor(() =>
       expect(screen.queryByText('Your first image is ready')).toBeNull()
     )

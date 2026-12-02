@@ -78,7 +78,7 @@ export function ImagesStudioPage(props: { search?: StudioSearch }) {
   const { access, signedIn } = useImagesAccess()
   const resolving = access === 'loading'
   const { config, isError, unavailable, refetch } = useImageConfig()
-  const options = useComposerOptions({ config, signedIn })
+  const options = useComposerOptions({ config })
   const composer = useImageComposer({
     models: options.models,
     maxPromptChars: config?.maxPromptChars ?? 32_000,
@@ -100,7 +100,6 @@ export function ImagesStudioPage(props: { search?: StudioSearch }) {
   })
   const { dismiss } = tracker
   const { submit: send } = submit
-  const { group } = options
   const { canvasId } = canvas
 
   const onEditPrompt = useCallback(
@@ -114,9 +113,9 @@ export function ImagesStudioPage(props: { search?: StudioSearch }) {
   const onRetry = useCallback(
     (job: ImageJob) => {
       dismiss(job.id)
-      void send(jobToParams(job), group, canvasId)
+      void send(jobToParams(job), canvasId)
     },
-    [dismiss, send, group, canvasId]
+    [dismiss, send, canvasId]
   )
 
   // ------------------------------------------------------------------- composer fill + intents

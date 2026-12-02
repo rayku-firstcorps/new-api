@@ -270,7 +270,6 @@ export async function createImageJob(
       size: input.size,
       quality: input.quality,
       n: input.count,
-      group: input.group,
       source_ref: input.sourceRef ?? undefined,
       canvas_id: input.canvasId ?? undefined,
     },

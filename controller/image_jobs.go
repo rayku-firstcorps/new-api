@@ -108,6 +108,8 @@ func imageJobError(c *gin.Context, op string, err error) {
 		imageAPIError(c, http.StatusServiceUnavailable, "IMAGE_STORAGE_UNAVAILABLE", "Image storage is unavailable")
 	case errors.Is(err, service.ErrImageModelUnpriced):
 		imageAPIError(c, http.StatusUnprocessableEntity, "IMAGE_MODEL_UNPRICED", "This model has no price set yet")
+	case errors.Is(err, service.ErrImageGroupNotConfigured):
+		imageAPIError(c, http.StatusUnprocessableEntity, "IMAGE_GROUP_NOT_CONFIGURED", "Image generation is not set up yet")
 	case errors.Is(err, service.ErrImageSourceUnsupported):
 		imageAPIError(c, http.StatusUnprocessableEntity, "IMAGE_SOURCE_UNSUPPORTED", "This image cannot be used as an edit source")
 	case errors.Is(err, model.ErrImageNotFound), errors.Is(err, model.ErrImageCanvasNotFound), errors.Is(err, model.ErrImageJobNotFound):
@@ -135,7 +137,6 @@ type imageJobRequestBody struct {
 	Size           string `json:"size"`
 	Quality        string `json:"quality"`
 	N              *int   `json:"n"`
-	Group          string `json:"group"`
 	SourceRef      string `json:"source_ref"`
 	CanvasId       string `json:"canvas_id"`
 }
@@ -156,7 +157,7 @@ func ImageStudioCreateJob(c *gin.Context) {
 		imageInvalid(c, "body")
 		return
 	}
-	if utf8.RuneCountInString(body.Model) > 128 || len(body.Group) > 64 || len(body.Size) > 16 || len(body.Quality) > 16 {
+	if utf8.RuneCountInString(body.Model) > 128 || len(body.Size) > 16 || len(body.Quality) > 16 {
 		imageInvalid(c, "body")
 		return
 	}
@@ -176,7 +177,6 @@ func ImageStudioCreateJob(c *gin.Context) {
 		Size:           body.Size,
 		Quality:        body.Quality,
 		N:              n,
-		Group:          body.Group,
 		SourceRef:      body.SourceRef,
 		CanvasID:       body.CanvasId,
 		ClientIP:       c.ClientIP(),

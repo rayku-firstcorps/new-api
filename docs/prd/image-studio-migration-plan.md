@@ -30,11 +30,21 @@ KuCode 的 Images 是一个运行在 mock 和本机开发代理上的原型：�
 | M3 | Showcase 来源 | **复用现有的 `image_generation_templates` 后端**（公开列表 / 详情 / 标签接口与管理端 CRUD / 导入导出仍在，前端在提交 9bf2770a1 中被删除），恢复管理端界面，并用 KuCode 的 12 张示例图及其**原样提示词**做一次性种子数据 |
 | M4 | 文档位置 | 本方案与 Prompts 放在 new-api 的 `docs/prd/`，中文，按 P0…Pn 分会话 |
 
+### 决定更新（2026-12-02）：Images 的分组由管理员统一指定
+
+所有者决定：**用户不能在 Images 页面选择分组。** 管理员在系统设置的「Image studio」里为 Images 绑定**唯一**一个分组（选项 `image_studio_setting.group`，默认空）。
+
+- 绑定后，**所有用户**的生图 / 编辑任务都在该分组里运行（该分组的渠道与分组倍率），不论用户自己的分组或可用分组；管理员设置是唯一依据，不再校验用户的可用分组（只在私有引擎的内部鉴权里放宽，普通 API Key 和 Playground 不变）。模型必须在该分组内启用，否则仍是 `IMAGE_INVALID`（`model`）。
+- **未绑定（空，或绑定的分组已不存在、为 `auto`）时，新任务一律拒绝**：`422 IMAGE_GROUP_NOT_CONFIGURED`，不创建任务、不计费。图库、Showcase、画布、资料库照常可浏览；页面提示「Image generation isn't set up yet.」，管理员另有指向设置页的「Set it up」链接。
+- 创建任务的请求体不再有 `group`（客户端发来的会被忽略）；`GET /api/images/config` 增加 `generation_configured`、`group_ratio`（绑定分组的倍率，供费用预估），`models` 只含该分组已启用的模型；不返回分组名。
+- 保存校验：空值允许；否则必须是系统中已存在的分组（分组倍率表）、不能是 `auto`、不超过 64 个字符。
+- 上线前必须先绑定该分组，再打开 `HeaderNavModules.images`（见 claude-progress.md 发布清单）。
+
 ## 3. 默认决定（P0 中向所有者确认；确认前按默认值执行）
 
 | # | 问题 | 默认值 |
 |---|---|---|
-| D1 | 生图页可用的模型 | 由管理员在新设置 `image_studio_setting.models` 中列出（模型名、可选尺寸、质量档位、单次最多张数、是否支持编辑）。列表为空 = 页面显示「暂无图片模型」，不报错。最终可用模型 = 该列表 ∩ 用户所选分组在 `/api/user/models` 中可用的模型 |
+| D1 | 生图页可用的模型 | 由管理员在新设置 `image_studio_setting.models` 中列出（模型名、可选尺寸、质量档位、单次最多张数、是否支持编辑）。列表为空 = 页面显示「暂无图片模型」，不报错。最终可用模型 = 该列表 ∩ 管理员绑定的 Images 分组内启用的模型（2026-12-02 更新：用户不再选分组） |
 | D2 | 价格与费用显示 | 完全沿用 new-api 现有计费（模型价格 / 倍率 / 计费表达式），**不新增任何价格**。实际费用取自该请求的消费日志 `quota`，用 `@/lib/currency` 显示；预估费用只在能由 `/api/pricing` 数据算出时显示，否则显示 `—`，**绝不显示为 0** |
 | D3 | 任务执行方式 | `POST /api/images/jobs` 在几秒内返回 `202` + 任务，生成在**后台**执行，前端轮询。原因：生图 15–120 秒，生产链路前面有 nginx 中继（默认 `proxy_read_timeout` 60s），同步长请求会 504。具体执行入口由 P1 调研确定 |
 | D4 | 取消 | 上游请求发出后**不能在服务端中止**（中止不保证不计费）。界面上的 `Cancel` 改为「不再等待」：幽灵节点消失，结果仍会保存并计费，文案明确说明。排队中的任务（尚未发出上游请求）可以真正取消且不计费 |
@@ -133,6 +143,7 @@ KuCode 的 Images 是一个运行在 mock 和本机开发代理上的原型：�
 - `models`：`[{ model, sizes[], qualities[], max_n (1–4), supports_edit }]`
 - `max_prompt_chars`（默认 32,000）、`max_upload_bytes`（默认 10 MB）、`max_images_per_user`（默认 5,000）、`max_running_jobs_per_user`（默认 2）、`jobs_per_minute_per_user`（默认 6）、`job_timeout_seconds`（默认 300）
 - `showcase_hosts`：模板图片允许的 https 主机名列表
+- `group`：Images 统一使用的分组（见 §2「决定更新（2026-12-02）」），空 = 未配置，生图被拒绝
 - `storage_driver`：`local` | `s3`；`local_dir`（默认在 new-api 数据目录下，例如 `data/image-studio`，P2 按现有数据目录约定确定）；`s3_endpoint`、`s3_region`、`s3_bucket`、`s3_prefix`、`s3_access_key_id`、`s3_secret`（**只写**：键名后缀 `secret` 被 `controller/option.go` 的敏感过滤命中，`GET /api/option` 不返回它，P2 有测试证明；管理端用 `GET /api/admin/images/storage` 的 `s3_secret_configured` 显示「已配置」）、`s3_force_path_style`
 - 切换驱动只影响**新**写入；每条记录保存自己的 `storage_driver`，读取时按记录选择驱动（不做自动迁移）
 
@@ -144,7 +155,7 @@ KuCode 的 Images 是一个运行在 mock 和本机开发代理上的原型：�
 
 | 方法与路径 | 说明 |
 |---|---|
-| `GET /api/images/config`（公开） | 生图页配置：`enabled`、`models`（D1 的设置；未登录也返回，便于展示）、各项上限、`showcase_hosts`；不含任何存储 / S3 设置。模块关闭时 **403**（`HeaderNavModuleAuth("images")`，不是 404）；要求登录而未登录时 401 |
+| `GET /api/images/config`（公开） | 生图页配置：`enabled`、`generation_configured`、`group_ratio`、`models`（D1 的设置，限于绑定分组内启用的模型；未登录也返回，便于展示）、各项上限、`showcase_hosts`；不含任何存储 / S3 设置，也不含分组名。模块关闭时 **403**（`HeaderNavModuleAuth("images")`，不是 404）；要求登录而未登录时 401 |
 | `GET /api/image-generation/tags`、`/templates`、`/templates/:id`（已有，公开） | Showcase 数据；增加 §6.5 的字段 |
 
 ### 7.2 图库
@@ -162,7 +173,7 @@ KuCode 的 Images 是一个运行在 mock 和本机开发代理上的原型：�
 
 | 方法与路径 | 说明 |
 |---|---|
-| `POST /api/images/jobs` | `{ idempotency_key, prompt, model, size, quality, n, group, source_ref?, canvas_id? }` → `202` + 任务；同一个幂等键且请求完全相同再次提交 → `200` + 原任务（不再执行），同一个键但参数不同 → `422 IMAGE_INVALID`（`idempotency_key`）；超过每分钟 / 运行中任务数 → `429 IMAGE_BUSY` + `Retry-After`。校验：模型在 D1 列表且对该分组可用、尺寸 / 质量 / `n` 在该模型的配置内、编辑时模型 `supports_edit` 且来源可读、提示词长度、运行中任务数、每分钟任务数、图片总数上限 |
+| `POST /api/images/jobs` | `{ idempotency_key, prompt, model, size, quality, n, source_ref?, canvas_id? }`（没有 `group`，一律使用管理员绑定的分组） → `202` + 任务；同一个幂等键且请求完全相同再次提交 → `200` + 原任务（不再执行），同一个键但参数不同 → `422 IMAGE_INVALID`（`idempotency_key`）；超过每分钟 / 运行中任务数 → `429 IMAGE_BUSY` + `Retry-After`。校验：未绑定分组 → `422 IMAGE_GROUP_NOT_CONFIGURED`；模型在 D1 列表且在绑定的分组内启用、尺寸 / 质量 / `n` 在该模型的配置内、编辑时模型 `supports_edit` 且来源可读、提示词长度、运行中任务数、每分钟任务数、图片总数上限 |
 | `GET /api/images/jobs?active=1` | 该用户进行中和最近结束（例如 10 分钟内）的任务，供页面重新加载后恢复幽灵节点 |
 | `GET /api/images/jobs/:id` | 轮询（前端 2–5 秒一次，带退避） |
 | `POST /api/images/jobs/:id/cancel` | 只能取消 `queued`；`running` 返回 `409` + `code: IMAGE_ALREADY_RUNNING`（D4） |

@@ -47,16 +47,12 @@ export function useImageSubmit(args: { onAccepted: (job: ImageJob) => void }) {
   const [failure, setFailure] = useState<SubmitFailure | null>(null)
 
   const submit = useCallback(
-    async (
-      params: ImageParams,
-      group: string,
-      canvasId: string | null = null
-    ) => {
+    async (params: ImageParams, canvasId: string | null = null) => {
       if (busyRef.current) return null
       busyRef.current = true
       setPending(true)
       setFailure(null)
-      const signature = `${group}|${paramsSignature(params)}`
+      const signature = paramsSignature(params)
       const keyed = resolveIdempotencyKey(
         keyRef.current,
         signature,
@@ -66,7 +62,6 @@ export function useImageSubmit(args: { onAccepted: (job: ImageJob) => void }) {
       try {
         const job = await mutateAsync({
           ...params,
-          group,
           canvasId,
           idempotencyKey: keyed.key,
         })

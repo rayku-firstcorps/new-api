@@ -43,9 +43,6 @@ export const imageKeys = {
   canvasList: (q: string) => [...imageKeys.canvases(), 'list', q] as const,
   canvas: (id: string) => [...imageKeys.canvases(), id] as const,
   blob: (path: string) => [...imageKeys.all, 'blob', path] as const,
-  groups: () => [...imageKeys.all, 'groups'] as const,
-  groupModels: (group: string) =>
-    [...imageKeys.all, 'group-models', group] as const,
   pricing: () => [...imageKeys.all, 'pricing'] as const,
   hasOwn: () => [...imageKeys.library(), 'has-own'] as const,
   monthSummary: (from: number) =>

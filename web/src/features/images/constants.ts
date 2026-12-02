@@ -120,6 +120,7 @@ export const IMAGE_ERROR_CODES = [
   'IMAGE_INTERNAL',
   'IMAGE_SOURCE_UNSUPPORTED',
   'IMAGE_MODEL_UNPRICED',
+  'IMAGE_GROUP_NOT_CONFIGURED',
 ] as const
 
 /** The composer's own limits (the server enforces them too). */
