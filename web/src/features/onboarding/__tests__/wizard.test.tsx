@@ -63,7 +63,10 @@ vi.mock('@/lib/api', () => ({
   getSelf,
   getUserModels: vi.fn().mockResolvedValue({ success: true, data: [] }),
 }))
-vi.mock('../api', () => ({ updateOnboarding }))
+vi.mock('../api', () => ({
+  updateOnboarding,
+  fetchRecommendedStart: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/features/security/components/dialogs/email-bind-dialog', () => ({
   EmailBindDialog: () => null,
 }))
@@ -100,6 +103,7 @@ function renderWizard(status: Record<string, unknown> = {}) {
 
 async function goToCredentialsStep() {
   const user = userEvent.setup()
+  await user.click(await screen.findByRole('radio', { name: /AI coding/ }))
   await user.click(await screen.findByRole('button', { name: 'Next' }))
   return user
 }
@@ -223,6 +227,7 @@ describe('onboarding wizard', () => {
   it('marks the guide completed when finishing the last step', async () => {
     const user = userEvent.setup()
     renderWizard()
+    await user.click(await screen.findByRole('radio', { name: /AI coding/ }))
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     await user.click(

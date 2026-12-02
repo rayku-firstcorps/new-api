@@ -24,6 +24,8 @@ import { ChatSettingsSection } from './chat-settings-section'
 import { DashboardSection } from './dashboard-section'
 import { DrawingSettingsSection } from './drawing-settings-section'
 import { FAQSection } from './faq-section'
+import { ImageGenTemplatesSection } from './image-gen-templates/image-gen-templates-section'
+import { ImageStudioSection } from './image-studio/image-studio-section'
 import { OfficialSocialLinksSection } from './official-social-links-section'
 import { UptimeKumaSection } from './uptime-kuma-section'
 
@@ -125,6 +127,19 @@ const CONTENT_SECTIONS = [
         }}
       />
     ),
+  },
+  {
+    id: 'image-studio',
+    titleKey: 'Image Studio',
+    descriptionKey: 'Models, limits and storage for the Images pages',
+    build: (settings: ContentSettings) => (
+      <ImageStudioSection settings={settings} />
+    ),
+  },
+  {
+    id: 'image-gen-templates',
+    titleKey: 'Image Gen Templates',
+    build: () => <ImageGenTemplatesSection />,
   },
 ] as const
 

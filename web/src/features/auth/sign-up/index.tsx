@@ -27,7 +27,7 @@ import {
 } from '../components/auth-page-heading'
 import { TermsFooter } from '../components/terms-footer'
 import { SignUpForm } from './components/sign-up-form'
-import { SignupBonusHint } from './components/signup-bonus-hint'
+import { SignupPromoSection } from './components/signup-gallery-preview'
 
 export function SignUp() {
   const { t } = useTranslation()
@@ -40,7 +40,7 @@ export function SignUp() {
           <p>{t('One account for API keys, usage and billing.')}</p>
         </AuthPageHeading>
 
-        <SignupBonusHint />
+        <SignupPromoSection />
 
         <SignUpForm />
 

@@ -36,6 +36,8 @@ import {
 } from '@/features/auth/lib/storage'
 import { GeneralError } from '@/features/errors/general-error'
 import { NotFoundError } from '@/features/errors/not-found-error'
+import { recordPromotionClick } from '@/features/promotions/api'
+import { recordPromotionClickOnce } from '@/features/promotions/lib/click'
 import { getSetupStatus } from '@/features/setup/api'
 import { SplashAdDialog } from '@/features/splash-ad/components/splash-ad-dialog'
 import { useAnalyticsTracker } from '@/hooks/use-analytics-tracker'
@@ -95,6 +97,8 @@ function RootComponent() {
 
     if (promo) {
       savePromotionCode(promo, 'promotion_code', landingPath)
+      // One click per browser session and code, on any landing page (including /sign-up).
+      recordPromotionClickOnce(promo, recordPromotionClick)
       return
     }
 

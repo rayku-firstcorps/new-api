@@ -20,7 +20,9 @@ type UserSetting struct {
 	Language                         string  `json:"language,omitempty"`                             // Language 用户语言偏好 (zh, en)
 	OnboardingCompleted              bool    `json:"onboarding_completed,omitempty"`                 // 是否已完成首次引导
 	OnboardingDismissed              bool    `json:"onboarding_dismissed,omitempty"`                 // 是否主动跳过首次引导
-	OnboardingUseCase                string  `json:"onboarding_use_case,omitempty"`                  // 用户选择的接入场景 (coding / api / playground)
+	OnboardingUseCase                string  `json:"onboarding_use_case,omitempty"`                  // 用户选择的起点 (images / playground / coding / api)
+	ImagesWelcomeDismissed           bool    `json:"images_welcome_dismissed,omitempty"`             // 是否已关闭图库欢迎面板
+	ImagesNextStepShown              bool    `json:"images_next_step_shown,omitempty"`               // 是否已展示过首图“下一步”卡片
 }
 
 var (

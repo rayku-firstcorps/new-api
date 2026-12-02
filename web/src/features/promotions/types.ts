@@ -30,6 +30,14 @@ export const promotionRewardStatusSchema = z.enum([
   'none',
 ])
 
+export const recommendedStartSchema = z.enum([
+  'none',
+  'images',
+  'playground',
+  'coding',
+  'api',
+])
+
 export const promotionLinkSchema = z.object({
   id: z.number(),
   code: z.string(),
@@ -49,6 +57,7 @@ export const promotionLinkSchema = z.object({
   landing_primary_button: z.string().default(''),
   landing_secondary_button: z.string().default(''),
   activity_type: promotionActivityTypeSchema.default('quota_reward'),
+  recommended_start: recommendedStartSchema.default('none'),
   reward_quota: z.number(),
   trial_coupon_quota: z.number().default(0),
   first_topup_reward_quota: z.number().default(0),
@@ -65,6 +74,44 @@ export const promotionLinkSchema = z.object({
 })
 
 export type PromotionLink = z.infer<typeof promotionLinkSchema>
+
+/** Shape of `GET /api/promotion/public/:code`: display fields only. */
+export interface PromotionPublicLink {
+  code: string
+  landing_title: string
+  landing_content_format: 'plain_text' | 'markdown' | 'html'
+  landing_content: string
+  landing_image_url: string
+  landing_image_position: 'left' | 'right' | 'top' | 'background'
+  landing_min_width: number
+  landing_min_height: number
+  landing_primary_button: string
+  landing_secondary_button: string
+  activity_type: PromotionActivityType
+  /** Quota units: the link's reward for quota_reward / trial_coupon, 0 for none. */
+  display_reward_quota: number
+  recommended_start: RecommendedStart
+}
+
+export type RecommendedStart = z.infer<typeof recommendedStartSchema>
+
+export interface PromotionStartChoices {
+  images: number
+  playground: number
+  coding: number
+  api: number
+  skipped: number
+  none: number
+}
+
+/** `GET /api/promotion/:id/funnel` (admin). */
+export interface PromotionFunnel {
+  clicks: number
+  registrations: number
+  start_choices: PromotionStartChoices
+  image_users: number
+  paid_users: number
+}
 
 export const promotionRegistrationSchema = z.object({
   id: z.number(),
@@ -136,6 +183,7 @@ export interface PromotionFormData {
   landing_primary_button: string
   landing_secondary_button: string
   activity_type: PromotionActivityType
+  recommended_start: RecommendedStart
   reward_quota: number
   trial_coupon_quota: number
   first_topup_reward_quota: number
@@ -171,6 +219,8 @@ export interface PromotionRewardInfo {
   banner?: PromotionRewardBannerConfig
   promotion_code?: string
   channel_tag?: string
+  /** Current value of the link the user registered through; absent without attribution or when "none". */
+  recommended_start?: RecommendedStart
 }
 
 export interface PromotionRewardClaimResult {

@@ -10,6 +10,9 @@
 | [prd-promotion-firsttopup-quota.md](prd-promotion-firsttopup-quota.md) | 首充送 Quota 策略方案 |
 | [prd-promotion-firsttopup-frontend.md](prd-promotion-firsttopup-frontend.md) | 首充送 Quota — 前端对接 PRD |
 | [promotion-trial-coupon-prd.md](promotion-trial-coupon-prd.md) | 推广链接注册送体验券活动 |
+| [dormant-user-reactivation-plan.md](dormant-user-reactivation-plan.md) | 无联系方式老用户召回与触达补全计划 |
+| [signup-to-gallery-plan.md](signup-to-gallery-plan.md) | 广告推广注册 → 新用户自选起点：图库 / Playground / 编程 / API（现状、决定 G1–G11、选择页、漏斗） |
+| [signup-to-gallery-prompts.md](signup-to-gallery-prompts.md) | 广告推广注册 → 新用户自选起点 — 分阶段开发 Prompts（P0–P11） |
 
 ## 外部余额接口
 
@@ -41,7 +44,14 @@
 | [re-design.md](re-design.md) | 首页重塑设计方案（Docs-Nav 风格）— 已被 KuCode 换肤方案取代（2026-11-25） |
 | [homepage-user-friendly-backend-dev-prd.md](homepage-user-friendly-backend-dev-prd.md) | 首页改版 — 后端开发 PRD |
 | [homepage-user-friendly-frontend-dev-prd.md](homepage-user-friendly-frontend-dev-prd.md) | 首页改版 — 前端开发 PRD |
-| [prd-image-gen-gallery.md](prd-image-gen-gallery.md) | 生图广场 PRD |
+| [prd-image-gen-gallery.md](prd-image-gen-gallery.md) | 生图广场 PRD — 前端部分已被 Images 迁移方案取代（2026-12-02）；模板后端继续作为 Showcase 使用 |
+
+## 生图 / Images
+
+| 文件 | 说明 |
+|---|---|
+| [image-studio-migration-plan.md](image-studio-migration-plan.md) | 把 KuCode 的 Images（生图页 + 画布 + 图库）迁移到 new-api 的方案（决定、冲突、数据模型、接口、安全） |
+| [image-studio-migration-prompts.md](image-studio-migration-prompts.md) | Images 迁移 — 分阶段开发 Prompts（P0–P14） |
 
 ## 功能 / 内容
 

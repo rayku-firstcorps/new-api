@@ -25,6 +25,7 @@ describe('legacy frontend route migration', () => {
     const routes = {
       '/login': '/sign-in',
       '/forbidden': '/403',
+      '/image-generation': '/images/gallery',
       '/console': '/dashboard',
       '/console/models': '/models',
       '/console/deployment': '/models/deployments',
@@ -53,6 +54,18 @@ describe('legacy frontend route migration', () => {
     expect(resolveLegacyRoute('/console/topup?source=email#orders')).toBe(
       '/wallet?source=email#orders'
     )
+  })
+
+  test('sends the old image gallery, with or without a trailing slash, to the Images gallery', () => {
+    expect(resolveLegacyRoute('/image-generation/')).toBe('/images/gallery')
+    expect(resolveLegacyRoute('/image-generation?q=sea#top')).toBe(
+      '/images/gallery?q=sea#top'
+    )
+  })
+
+  test('leaves the new Images routes alone', () => {
+    expect(resolveLegacyRoute('/images')).toBe(null)
+    expect(resolveLegacyRoute('/images/gallery?tab=mine')).toBe(null)
   })
 
   test('maps legacy settings tabs and retains unrelated parameters', () => {

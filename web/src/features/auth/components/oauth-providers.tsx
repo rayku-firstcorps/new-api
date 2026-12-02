@@ -30,7 +30,9 @@ import { Button } from '@/components/ui/button'
 import { trackFeature } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
+import { useInAppBrowser } from '../hooks/use-in-app-browser'
 import { useOAuthLogin } from '../hooks/use-oauth-login'
+import { isOAuthProviderBlockedInWebView } from '../lib/in-app-browser'
 import type { SystemStatus } from '../types'
 
 type OAuthProvidersProps = {
@@ -47,6 +49,8 @@ type OAuthProvidersProps = {
 type ProviderButton = {
   key: string
   label: string
+  /** Provider name matched against the WebView block list. */
+  providerName?: string
   onClick: () => void
   icon?: ReactNode
   disabled?: boolean
@@ -76,6 +80,7 @@ export function OAuthProviders({
   divider = true,
 }: OAuthProvidersProps) {
   const { t } = useTranslation()
+  const inAppBrowser = useInAppBrowser()
   const {
     isLoading,
     githubButtonText,
@@ -126,6 +131,7 @@ export function OAuthProviders({
       label: t('Continue with {{name}}', {
         name: oidcDisplayName,
       }),
+      providerName: oidcDisplayName,
       onClick: handleOIDCLogin,
     })
   }
@@ -155,17 +161,25 @@ export function OAuthProviders({
       providerButtons.push({
         key: `custom-${provider.slug}`,
         label: t('Continue with {{name}}', { name: provider.name }),
+        providerName: `${provider.slug} ${provider.name}`,
         onClick: () => handleCustomOAuthLogin(provider),
       })
     }
   }
 
-  if (providerButtons.length === 0) return null
+  // Inside an app's embedded browser some providers refuse to load.
+  const visibleButtons = inAppBrowser.inApp
+    ? providerButtons.filter(
+        (button) => !isOAuthProviderBlockedInWebView(button.providerName)
+      )
+    : providerButtons
+
+  if (visibleButtons.length === 0) return null
 
   return (
     <div className={cn('space-y-6', className)}>
       <div className='flex flex-col gap-3'>
-        {providerButtons.map(
+        {visibleButtons.map(
           ({ key, label, onClick, icon, disabled: extraDisabled }) => (
             <Button
               key={key}

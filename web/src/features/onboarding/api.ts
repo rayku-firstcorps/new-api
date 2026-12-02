@@ -22,6 +22,8 @@ import type {
 } from '@/features/auth/types'
 import { api } from '@/lib/api'
 
+import { parseRecommendedStart } from './lib/start-choice'
+
 export interface UpdateOnboardingResponse {
   success: boolean
   message?: string
@@ -38,4 +40,19 @@ export async function updateOnboarding(
 ): Promise<UpdateOnboardingResponse> {
   const res = await api.put('/api/user/onboarding', body)
   return res.data
+}
+
+/**
+ * The start the caller's promotion link recommends. Never rejects: any error,
+ * missing field or unknown value means "no recommendation".
+ */
+export async function fetchRecommendedStart(): Promise<
+  OnboardingUseCase | undefined
+> {
+  try {
+    const res = await api.get('/api/user/self/promotion-reward')
+    return parseRecommendedStart(res.data)
+  } catch {
+    return undefined
+  }
 }

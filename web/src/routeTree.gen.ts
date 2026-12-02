@@ -30,6 +30,8 @@ import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
+import { Route as ImagesIndexRouteImport } from './routes/images/index'
+import { Route as ImagesGalleryRouteImport } from './routes/images/gallery'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
@@ -182,6 +184,16 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
 const DocsIndexRoute = DocsIndexRouteImport.update({
   id: '/docs/',
   path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagesIndexRoute = ImagesIndexRouteImport.update({
+  id: '/images/',
+  path: '/images/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagesGalleryRoute = ImagesGalleryRouteImport.update({
+  id: '/images/gallery',
+  path: '/images/gallery',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
@@ -487,10 +499,12 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/images/gallery': typeof ImagesGalleryRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/sso/authorize': typeof SsoAuthorizeRoute
   '/about/': typeof AboutIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/images/': typeof ImagesIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -556,10 +570,12 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/images/gallery': typeof ImagesGalleryRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/sso/authorize': typeof SsoAuthorizeRoute
   '/about': typeof AboutIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/images': typeof ImagesIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
@@ -629,10 +645,12 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
+  '/images/gallery': typeof ImagesGalleryRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/sso/authorize': typeof SsoAuthorizeRoute
   '/about/': typeof AboutIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/images/': typeof ImagesIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -701,10 +719,12 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/images/gallery'
     | '/oauth/$provider'
     | '/sso/authorize'
     | '/about/'
     | '/docs/'
+    | '/images/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -770,10 +790,12 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/images/gallery'
     | '/oauth/$provider'
     | '/sso/authorize'
     | '/about'
     | '/docs'
+    | '/images'
     | '/pricing'
     | '/rankings'
     | '/setup'
@@ -842,10 +864,12 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/chat2link'
+    | '/images/gallery'
     | '/oauth/$provider'
     | '/sso/authorize'
     | '/about/'
     | '/docs/'
+    | '/images/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -906,10 +930,12 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  ImagesGalleryRoute: typeof ImagesGalleryRoute
   OauthProviderRoute: typeof OauthProviderRoute
   SsoAuthorizeRoute: typeof SsoAuthorizeRoute
   AboutIndexRoute: typeof AboutIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  ImagesIndexRoute: typeof ImagesIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
@@ -1063,6 +1089,20 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs/'
       preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/images/': {
+      id: '/images/'
+      path: '/images'
+      fullPath: '/images/'
+      preLoaderRoute: typeof ImagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/images/gallery': {
+      id: '/images/gallery'
+      path: '/images/gallery'
+      fullPath: '/images/gallery'
+      preLoaderRoute: typeof ImagesGalleryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/$provider': {
@@ -1578,10 +1618,12 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  ImagesGalleryRoute: ImagesGalleryRoute,
   OauthProviderRoute: OauthProviderRoute,
   SsoAuthorizeRoute: SsoAuthorizeRoute,
   AboutIndexRoute: AboutIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
+  ImagesIndexRoute: ImagesIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,

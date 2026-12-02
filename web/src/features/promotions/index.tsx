@@ -75,11 +75,18 @@ import {
   getPromotions,
   updatePromotion,
 } from './api'
+import { PromotionFunnelDetail } from './components/promotion-funnel'
+import { RecommendedStartField } from './components/recommended-start-field'
 import {
   DEFAULT_TRIAL_COUPON_AMOUNT,
   getPromotionActivityLabel,
   getPromotionRewardStatusLabel,
 } from './lib'
+import { formatFunnelRate } from './lib/funnel'
+import {
+  normalizeRecommendedStart,
+  type RecommendedStart,
+} from './lib/recommended-start'
 import type {
   PromotionActivityType,
   PromotionFormData,
@@ -115,6 +122,8 @@ function PromotionDrawer({
   const [channelTag, setChannelTag] = useState('')
   const [activityType, setActivityType] =
     useState<PromotionActivityType>('quota_reward')
+  const [recommendedStart, setRecommendedStart] =
+    useState<RecommendedStart>('none')
   const [landingTitle, setLandingTitle] = useState('')
   const [landingContentFormat, setLandingContentFormat] = useState<
     'plain_text' | 'markdown' | 'html'
@@ -155,6 +164,9 @@ function PromotionDrawer({
       setLandingPrimaryButton(currentRow.landing_primary_button ?? '')
       setLandingSecondaryButton(currentRow.landing_secondary_button ?? '')
       setActivityType(currentRow.activity_type ?? 'quota_reward')
+      setRecommendedStart(
+        normalizeRecommendedStart(currentRow.recommended_start)
+      )
       setRewardAmount((currentRow.reward_quota ?? 0) / quotaPerUnit)
       setTrialCouponAmount(
         (currentRow.trial_coupon_quota || 5 * quotaPerUnit) / quotaPerUnit
@@ -185,6 +197,7 @@ function PromotionDrawer({
     setLandingPrimaryButton('')
     setLandingSecondaryButton('')
     setActivityType('quota_reward')
+    setRecommendedStart('none')
     setRewardAmount(10)
     setTrialCouponAmount(DEFAULT_TRIAL_COUPON_AMOUNT)
     setFirstTopupRewardAmount(0)
@@ -209,6 +222,7 @@ function PromotionDrawer({
       landing_primary_button: landingPrimaryButton.trim(),
       landing_secondary_button: landingSecondaryButton.trim(),
       activity_type: activityType,
+      recommended_start: recommendedStart,
       reward_quota:
         activityType === 'quota_reward'
           ? Math.round(rewardAmount * quotaPerUnit)
@@ -304,6 +318,11 @@ function PromotionDrawer({
               </SelectContent>
             </Select>
           </div>
+
+          <RecommendedStartField
+            value={recommendedStart}
+            onChange={setRecommendedStart}
+          />
 
           <div className='grid gap-2 md:col-span-2'>
             <Label htmlFor='promotion-landing-title'>
@@ -620,7 +639,10 @@ function RegistrationsDialog({
           <DialogTitle>{t('Registration Details')}</DialogTitle>
           <DialogDescription>{promotion?.code || ''}</DialogDescription>
         </DialogHeader>
-        <div className='max-h-[70vh] overflow-auto rounded-lg border'>
+        {promotion ? (
+          <PromotionFunnelDetail id={promotion.id} open={open} />
+        ) : null}
+        <div className='max-h-[50vh] overflow-auto rounded-lg border'>
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -639,13 +661,15 @@ function RegistrationsDialog({
               ))}
             </TableHeader>
             <TableBody>
-              {isLoading ? (
+              {isLoading || (data || []).length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columns.length}>
-                    {t('Loading...')}
+                    {isLoading
+                      ? t('Loading...')
+                      : t('No registration details found')}
                   </TableCell>
                 </TableRow>
-              ) : (data || []).length > 0 ? (
+              ) : (
                 table.getRowModel().rows.map((row) => (
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
@@ -658,12 +682,6 @@ function RegistrationsDialog({
                     ))}
                   </TableRow>
                 ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={columns.length}>
-                    {t('No registration details found')}
-                  </TableCell>
-                </TableRow>
               )}
             </TableBody>
           </Table>
@@ -771,6 +789,12 @@ export function Promotions() {
       {
         accessorKey: 'registrations',
         header: t('Registrations'),
+      },
+      {
+        id: 'registration_rate',
+        header: t('Registration rate'),
+        cell: ({ row }) =>
+          formatFunnelRate(row.original.registrations, row.original.clicks),
       },
       {
         accessorKey: 'first_topup_reward_quota',
@@ -948,13 +972,17 @@ export function Promotions() {
                   ))}
                 </TableHeader>
                 <TableBody>
-                  {isLoading || isFetching ? (
+                  {isLoading ||
+                  isFetching ||
+                  table.getRowModel().rows.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={columns.length}>
-                        {t('Loading...')}
+                        {isLoading || isFetching
+                          ? t('Loading...')
+                          : t('No Promotion Links Found')}
                       </TableCell>
                     </TableRow>
-                  ) : table.getRowModel().rows.length > 0 ? (
+                  ) : (
                     table.getRowModel().rows.map((row) => (
                       <TableRow key={row.id}>
                         {row.getVisibleCells().map((cell) => (
@@ -967,12 +995,6 @@ export function Promotions() {
                         ))}
                       </TableRow>
                     ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={columns.length}>
-                        {t('No Promotion Links Found')}
-                      </TableCell>
-                    </TableRow>
                   )}
                 </TableBody>
               </Table>

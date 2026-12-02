@@ -109,7 +109,7 @@ export interface OnboardingStatusFields {
   new_user_quota_amount?: number
 }
 
-export type OnboardingUseCase = 'coding' | 'api' | 'playground'
+export type OnboardingUseCase = 'coding' | 'api' | 'playground' | 'images'
 
 /** Onboarding keys inside the JSON string held by `user.setting`. */
 export interface UserOnboardingSetting {

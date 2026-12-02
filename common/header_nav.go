@@ -1,15 +1,22 @@
 package common
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 type HeaderNavAccess struct {
 	Enabled     bool
 	RequireAuth bool
 }
 
+// headerNavDefaultOffModules are modules an admin must switch on: without a
+// stored setting they stay disabled instead of showing an unconfigured entry.
+var headerNavDefaultOffModules = []string{"images"}
+
 func GetHeaderNavAccess(module string) HeaderNavAccess {
 	fallback := HeaderNavAccess{
-		Enabled:     true,
+		Enabled:     !slices.Contains(headerNavDefaultOffModules, module),
 		RequireAuth: false,
 	}
 

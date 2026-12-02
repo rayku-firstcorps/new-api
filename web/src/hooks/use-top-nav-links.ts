@@ -39,6 +39,7 @@ export type TopNavLink = {
  *   console: true,
  *   pricing: { enabled: true, requireAuth: false },
  *   rankings: { enabled: true, requireAuth: false },
+ *   images: { enabled: false, requireAuth: false },
  *   docs: true,
  *   about: true
  * }
@@ -81,6 +82,13 @@ export function useTopNavLinks(): TopNavLink[] {
   if (rankings && typeof rankings === 'object' && rankings.enabled) {
     const requiresAuth = rankings.requireAuth && !isAuthed
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
+  }
+
+  // Images (off unless the administrator enabled it)
+  const images = modules?.images
+  if (images && typeof images === 'object' && images.enabled) {
+    const requiresAuth = images.requireAuth && !isAuthed
+    links.push({ title: t('Images'), href: '/images', requiresAuth })
   }
 
   // Docs

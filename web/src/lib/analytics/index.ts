@@ -51,6 +51,7 @@ import type {
   ClientErrorSource,
   ExportFormat,
   FilterType,
+  ImageFailureReason,
   AnalyticsLang,
   LeaveReason,
   LoginMethod,
@@ -71,6 +72,7 @@ export type {
   ExportFormat,
   ModelTab,
   FilterType,
+  ImageFailureReason,
   LoginMethod,
   LeaveReason,
   NavType,
@@ -98,8 +100,22 @@ export type AnalyticsFeatureEventName =
   | 'preference.lang_change'
   | 'preference.sidebar_toggle'
   | 'auth.login_method_select'
+  | 'images.generate_submitted'
+  | 'images.edit_submitted'
+  | 'images.generate_succeeded'
+  | 'images.generate_failed'
+  | 'images.canvas_cleared'
+  | 'images.history_opened'
+  | 'images.link_created'
   | 'onboarding.step_complete'
   | 'onboarding.skip'
+  | 'onboarding.start_chosen'
+  | 'auth.register_succeeded'
+  | 'images.welcome_shown'
+  | 'images.welcome_cta'
+  | 'images.welcome_dismissed'
+  | 'images.intent_used'
+  | 'images.next_step'
 
 interface TokenFlags {
   has_expiry?: boolean
@@ -128,6 +144,27 @@ export interface AnalyticsFeatureProps {
   'auth.login_method_select': { method?: LoginMethod }
   'onboarding.step_complete': { step?: number }
   'onboarding.skip': { step?: number }
+  'images.generate_submitted': { count?: number }
+  'images.edit_submitted': { count?: number }
+  'images.generate_succeeded': { edit?: boolean; count?: number }
+  'images.generate_failed': {
+    edit?: boolean
+    failure_reason?: ImageFailureReason
+  }
+  'images.canvas_cleared': Record<string, never>
+  'images.history_opened': Record<string, never>
+  'images.link_created': Record<string, never>
+  // Sign-up → start chooser funnel: enums and booleans only, never a promotion code or channel.
+  'onboarding.start_chosen': {
+    choice?: 'images' | 'playground' | 'coding' | 'api'
+    recommended?: boolean
+  }
+  'auth.register_succeeded': { method?: 'password' | 'oauth' }
+  'images.welcome_shown': Record<string, never>
+  'images.welcome_cta': Record<string, never>
+  'images.welcome_dismissed': Record<string, never>
+  'images.intent_used': { kind?: 'use' | 'edit' }
+  'images.next_step': { action?: 'canvas' | 'gallery' | 'keys' }
 }
 
 export interface AnalyticsStatusInput {

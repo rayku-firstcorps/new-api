@@ -2,6 +2,8 @@ const INDEXABLE_PATHS = new Set([
   '/',
   '/about',
   '/docs',
+  '/images',
+  '/images/gallery',
   '/pricing',
   '/privacy-policy',
   '/rankings',

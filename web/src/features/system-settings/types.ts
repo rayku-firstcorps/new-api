@@ -226,6 +226,22 @@ export type ContentSettings = {
   MjForwardUrlEnabled: boolean
   MjModeClearEnabled: boolean
   MjActionCheckSuccessEnabled: boolean
+  'image_studio_setting.models': string
+  'image_studio_setting.max_prompt_chars': number
+  'image_studio_setting.max_upload_bytes': number
+  'image_studio_setting.max_images_per_user': number
+  'image_studio_setting.max_running_jobs_per_user': number
+  'image_studio_setting.jobs_per_minute_per_user': number
+  'image_studio_setting.job_timeout_seconds': number
+  'image_studio_setting.showcase_hosts': string
+  'image_studio_setting.storage_driver': string
+  'image_studio_setting.local_dir': string
+  'image_studio_setting.s3_endpoint': string
+  'image_studio_setting.s3_region': string
+  'image_studio_setting.s3_bucket': string
+  'image_studio_setting.s3_prefix': string
+  'image_studio_setting.s3_access_key_id': string
+  'image_studio_setting.s3_force_path_style': boolean
 }
 
 export type ModelSettings = {

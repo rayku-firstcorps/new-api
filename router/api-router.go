@@ -17,10 +17,11 @@ import (
 func SetApiRouter(router *gin.Engine) {
 	apiRouter := router.Group("/api")
 	apiRouter.Use(middleware.RouteTag("api"))
-	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression))
+	// Image files are already compressed: skip gzip for the owner-only file routes.
+	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPathsRegexs([]string{imageFileGzipExclusion})))
 	apiRouter.Use(middleware.AccessTokenAudit())
 	apiRouter.Use(middleware.BodyStorageCleanup()) // 清理请求体存储
-	apiRouter.Use(middleware.GlobalAPIRateLimit())
+	apiRouter.Use(exemptImageFiles(middleware.GlobalAPIRateLimit()))
 	anonymousRequestBodyLimit := middleware.AnonymousRequestBodyLimit()
 	{
 		apiRouter.GET("/setup", controller.GetSetup)
@@ -46,6 +47,8 @@ func SetApiRouter(router *gin.Engine) {
 			perfMetricsRoute.GET("", controller.GetPerfMetrics)
 		}
 		apiRouter.GET("/rankings", middleware.HeaderNavModuleAuth("rankings"), controller.GetRankings)
+		// Public image studio settings; 403 while the images module is off.
+		apiRouter.GET("/images/config", middleware.DisableCache(), middleware.HeaderNavModuleAuth("images"), controller.GetImageStudioConfig)
 		apiRouter.GET("/verification", middleware.EmailVerificationRateLimit(), middleware.TurnstileCheck(), controller.SendEmailVerification)
 		apiRouter.GET("/reset_password", middleware.CriticalRateLimit(), middleware.TurnstileCheck(), controller.SendPasswordResetEmail)
 		apiRouter.POST("/user/reset", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.ResetPassword)
@@ -84,6 +87,16 @@ func SetApiRouter(router *gin.Engine) {
 			imageGenAdminRoute.PUT("/templates/:id", controller.AdminUpdateImageGenerationTemplate)
 			imageGenAdminRoute.DELETE("/templates/:id", controller.AdminDeleteImageGenerationTemplate)
 		}
+
+		imageStudioAdminRoute := apiRouter.Group("/admin/images")
+		imageStudioAdminRoute.Use(middleware.AdminAuth(), middleware.DisableCache())
+		{
+			imageStudioAdminRoute.GET("/storage", controller.GetImageStudioStorageStatus)
+			imageStudioAdminRoute.GET("/unpriced-models", controller.GetImageStudioUnpricedModels)
+			imageStudioAdminRoute.POST("/storage/test", middleware.UserCriticalRateLimit("image-storage-test"), controller.TestImageStudioStorage)
+		}
+
+		registerImageStudioRoutes(apiRouter, middleware.UserAuth())
 
 		externalBalanceRoute := apiRouter.Group("/external/balance")
 		externalBalanceRoute.Use(middleware.CriticalRateLimit())
@@ -402,6 +415,7 @@ func SetApiRouter(router *gin.Engine) {
 			promotionRoute.POST("/:id/enable", controller.EnablePromotionLink)
 			promotionRoute.POST("/:id/disable", controller.DisablePromotionLink)
 			promotionRoute.GET("/:id/registrations", controller.GetPromotionRegistrations)
+			promotionRoute.GET("/:id/funnel", controller.GetPromotionFunnel)
 			promotionRoute.GET("/reward/allowed-email-domains", controller.GetPromotionRewardAllowedEmailDomains)
 			promotionRoute.PUT("/reward/allowed-email-domains", controller.UpdatePromotionRewardAllowedEmailDomains)
 			promotionRoute.POST("/reward/allowed-email-domains/reset", controller.ResetPromotionRewardAllowedEmailDomains)

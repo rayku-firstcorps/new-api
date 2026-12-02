@@ -26,6 +26,7 @@ export type HeaderNavModulesConfig = {
   console: boolean
   pricing: HeaderNavAccessConfig
   rankings: HeaderNavAccessConfig
+  images: HeaderNavAccessConfig
   docs: boolean
   about: boolean
   [key: string]: boolean | HeaderNavAccessConfig
@@ -47,6 +48,11 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   },
   rankings: {
     enabled: true,
+    requireAuth: false,
+  },
+  // Off until an administrator has configured image models (plan D7).
+  images: {
+    enabled: false,
     requireAuth: false,
   },
   docs: true,
@@ -100,6 +106,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   ...HEADER_NAV_DEFAULT,
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
+  images: { ...HEADER_NAV_DEFAULT.images },
 })
 
 const parseAccessModule = (
@@ -148,6 +155,7 @@ export function parseHeaderNavModules(
       ...base,
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
+      images: { ...base.images },
     }
 
     Object.entries(parsed).forEach(([key, raw]) => {
@@ -157,6 +165,10 @@ export function parseHeaderNavModules(
       }
       if (key === 'rankings') {
         result.rankings = parseAccessModule(raw, base.rankings)
+        return
+      }
+      if (key === 'images') {
+        result.images = parseAccessModule(raw, base.images)
         return
       }
 

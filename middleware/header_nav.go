@@ -45,3 +45,18 @@ func HeaderNavModulePublicOrUserAuth(module string) gin.HandlerFunc {
 		TryUserAuth()(c)
 	}
 }
+
+// HeaderNavModuleEnabled refuses a request while an admin has the module
+// switched off. It does not look at the session: put it after UserAuth.
+// message is the English key the web console translates and code the
+// machine-readable error code.
+func HeaderNavModuleEnabled(module, code, message string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if common.GetHeaderNavAccess(module).Enabled {
+			c.Next()
+			return
+		}
+		common.ApiErrorStatus(c, http.StatusForbidden, common.NewMessage(message), gin.H{"code": code})
+		c.Abort()
+	}
+}

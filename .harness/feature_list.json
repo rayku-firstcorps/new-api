@@ -1,718 +1,355 @@
 {
   "project": "new-api",
   "schema_version": "1.0",
-  "current_stage": "stage4-behavior-analytics",
+  "current_stage": "stage-signup-gallery",
   "features": [
     {
-      "id": "homepage-linuxdo-offers",
-      "title": "首页社媒按钮旁增加后台可配置的 LinuxDo 优惠入口",
+      "id": "image-studio-spike",
+      "title": "调研：后台生图入口、计费与断开行为、各处约定",
       "status": "done",
-      "scope": ["model/official_social_links.go", "model/official_social_links_test.go", "web/src/features/official-social-links/", "web/src/features/home/", "web/src/features/system-settings/content/", "web/src/features/system-settings/__tests__/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "后台内容设置的官方社区支持选择 LinuxDo 优惠入口并配置 HTTPS 链接、保存、修改和停用，复用现有配置接口",
-        "有效且启用的 LinuxDo 优惠入口显示在首页 Telegram、WhatsApp 按钮旁，未配置、停用或无效链接时隐藏",
-        "默认按钮文案支持七语言，新标签页安全打开，键盘可访问，移动端和深浅色主题正常",
-        "相关回归测试、类型检查、定向 lint、构建与 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-regional-base-url",
-      "title": "首页增加后台可配置的大陆直连优化 Base URL",
-      "status": "done",
-      "scope": ["setting/operation_setting/", "controller/misc.go", "controller/option.go", "controller/option_mainland_test.go", "web/src/lib/mainland-base-url.ts", "web/src/features/home/", "web/src/features/system-settings/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "后台站点设置可保存和清空大陆直连优化地址，复用已有配置持久化机制",
-        "首页原 Base URL 保留，配置有效时额外展示大陆直连优化地址并支持复制，空配置时隐藏",
-        "输入支持域名并规范化为 HTTPS 地址，拒绝无效地址；七语言、移动端及键盘操作可用",
-        "相关测试、类型检查、定向 lint、构建和 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-cta-model-cards",
-      "title": "首页 CTA 参考模型卡片样式展示热门模型三卡",
-      "status": "done",
-      "scope": ["web/src/features/home/components/sections/cta.tsx", "web/src/features/home/hooks/use-popular-model.ts", "web/src/styles/home.css", "web/src/i18n/locales/", "web/src/features/home/__tests__/"],
-      "acceptance": [
-        "CTA 展示近 24 小时调用量靠前、且仍在模型广场展示的至多三个模型卡片，沿用服务端排序，不公开具体调用次数",
-        "卡片展示供应商、模型名称、标签、输入/输出价格与上下文长度；后端未提供的字段不展示、不编造",
-        "卡片使用主题变量，深浅色主题均可读；注册与查看定价入口保留，卡片整体可键盘访问并跳转模型详情",
-        "加载、失败、空数据、仅一或两个匹配模型及公开定价关闭时回退原 CTA 或自适应列数，320px 长模型名无溢出",
-        "七语言文案齐全，类型检查、定向 lint、浏览器回归、构建与 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-light-theme-fix",
-      "title": "修复浅色主题首页 CTA 区域仍为深色",
-      "status": "done",
-      "scope": ["web/src/styles/home.css", "web/src/features/home/"],
-      "acceptance": [
-        "先通过浏览器失败用例复现浅色主题首屏及接入面板仍使用黑色背景",
-        "首屏 CTA、接入面板及相关卡片随主题切换，浅色背景配深色文字，深色模式保留现有效果",
-        "OpenAI 图标在首屏与工具展示区跟随实际主题，其他品牌原色不变",
-        "主题切换、文字对比度、响应式回归、类型检查、定向 lint、构建及 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-client-brand-icons",
-      "title": "首页客户端图标替换为新增品牌素材",
-      "status": "done",
-      "scope": ["web/src/features/home/", "web/src/assets/brand-icons/clients/"],
-      "acceptance": [
-        "首页接入示意与工具展示区的 Codex/Codex CLI、Claude Code、Cherry Studio 使用指定目录新增素材",
-        "复用现有品牌图标组件，保留原色、比例、固定尺寸及深浅色可见性",
-        "素材随项目打包，不依赖用户本机路径；现有模型图标、OpenCode、Open WebUI 和站点 Logo 不变",
-        "浏览器回归、类型检查、定向 lint、构建与 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-model-brand-icons",
-      "title": "首页模型图标替换为用户提供的品牌素材",
-      "status": "done",
-      "scope": ["web/src/features/home/", "web/src/assets/brand-icons/models/"],
-      "acceptance": [
-        "首页接入示意与工具展示区的 OpenAI、Claude、Gemini、DeepSeek 使用指定目录中的品牌图标",
-        "素材随项目打包，不依赖用户本机绝对路径；保留原始图形、配色与比例",
-        "OpenAI 适配深浅背景，图标有固定尺寸且不造成布局溢出或重复朗读",
-        "不修改客户端图标、站点 Logo、文案、模型数据或业务行为",
-        "浏览器回归、类型检查、定向 lint、构建和 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-community-actions",
-      "title": "首页社群按钮替换开发者文档入口",
-      "status": "done",
-      "scope": ["web/src/features/home/"],
-      "acceptance": [
-        "首页主按钮区域以已配置的 Telegram、WhatsApp 社群入口替换开发者文档按钮",
-        "复用现有社群组件及安全 URL 过滤，未配置或停用的链接不展示，不编造社群地址",
-        "Telegram、WhatsApp 不在下方重复显示，其他社交入口及全站文档导航保持不变",
-        "窄屏和键盘操作回归、类型检查、定向 lint、构建与 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-popular-model-cta",
-      "title": "首页 CTA 展示模型广场调用量最高的模型",
-      "status": "done",
-      "scope": ["web/src/features/home/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "从真实公开统计中选取模型广场可展示且调用量最高的模型，并明确统计时间范围",
-        "沿用近 24 小时统计接口的调用量降序，展示模型名称与详情入口；保留后端不公开具体次数的约束",
-        "遵循公开模块可见性配置；加载、失败、空数据和无匹配模型时保留原 CTA",
-        "支持七语言、移动端与键盘操作，保留现有品牌及其他首页区域",
-        "相关回归测试、类型检查、定向 lint、构建与 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "homepage-layout-motion",
-      "title": "参考 Weimeta 优化默认首页布局与动效",
-      "status": "done",
-      "scope": ["web/src/features/home/", "web/src/styles/home.css", "web/src/i18n/locales/"],
-      "acceptance": [
-        "默认首页建立清晰的首屏、接入展示与工具生态层级，保留现有品牌和入口逻辑",
-        "增加入场、滚动和悬停动效，支持 prefers-reduced-motion",
-        "移动端和桌面端无横向溢出，键盘可访问且复制配置可用",
-        "保留自定义首页、全站导航、页脚及所有后端业务行为",
-        "相关回归测试、类型检查、定向 lint、生产构建和 Harness 验证通过"
-      ]
-    },
-    {
-      "id": "utf8-file-reading",
-      "title": "文件读取统一使用 UTF-8 编码",
-      "status": "done",
-      "scope": ["AGENTS.md", "claude-progress.md"],
-      "acceptance": [
-        "AGENTS.md 明确文件读取使用 UTF-8 编码",
-        "会话进度记录本次约定"
-      ]
-    },
-    {
-      "id": "upstream-merge-preserve-custom-ui",
-      "title": "合并 upstream/main 并保留 fork 定制界面",
-      "status": "done",
-      "scope": ["repository merge", "web"],
-      "acceptance": [
-        "upstream/main 的非定制改动合并到当前 fork",
-        "首页、导航栏-生图、导航栏-文档、footer 保持 fork 定制版本",
-        "不主动改动其他 fork 定制功能",
-        "合并后基础验证通过"
-      ]
-    },
-    {
-      "id": "antom-safari-popup-plan",
-      "title": "Antom Safari 支付弹窗优化实施计划",
-      "status": "done",
-      "scope": ["docs/prd/antom-safari-popup-optimization-plan.md", "docs/prd/INDEX.md"],
-      "acceptance": [
-        "说明 Safari 拦截 Antom 支付弹窗的根因和现有调用链",
-        "给出可直接实施的前端改造步骤、异常降级和安全约束",
-        "定义浏览器测试矩阵、自动化测试点和完成标准",
-        "本 feature 只产出计划文档，不修改支付业务代码"
-      ]
-    },
-    {
-      "id": "antom-safari-popup-fix",
-      "title": "修复 Safari 拦截 Antom 支付弹窗",
-      "status": "done",
-      "depends_on": [
-        "antom-safari-popup-plan"
+      "scope": [
+        "docs/prd/image-studio-migration-plan.md §11"
       ],
-      "scope": ["web/default/src/features/wallet/hooks/use-payment.ts", "docs/prd/antom-safari-popup-optimization-plan.md"],
       "acceptance": [
-        "Antom 在异步下单前同步预开支付窗口",
-        "下单失败或支付链接缺失时关闭预开窗口",
-        "弹窗被拦截时使用当前页面打开支付链接",
-        "支付窗口断开 window.opener 且其他支付渠道行为不变",
-        "前端类型检查、lint、构建和 Harness 验证通过"
+        "方案 §11 已填写且每条有依据",
+        "给出覆盖插件路径与普通 Relay 的后台执行方案或明确的阻塞说明",
+        "临时代码已删除"
       ]
     },
     {
-      "id": "seo-technical-optimization",
-      "title": "站点技术 SEO 优化",
+      "id": "image-studio-storage",
+      "title": "后端：image_studio_setting、存储接口（local / s3）、魔数校验、缩略图",
       "status": "done",
-      "scope": ["controller/seo.go", "controller/seo_test.go", "router/web-router.go", "web/index.html", "web/src/lib/seo.ts", "web/src/lib/__tests__/seo.test.ts", "web/src/routes/__root.tsx"],
+      "scope": [
+        "setting/",
+        "service/ 新文件",
+        "controller/ 测试存储接口"
+      ],
       "acceptance": [
-        "保留 new-api 与 QuantumNous 的受保护名称、品牌和归属信息",
-        "首页基础元数据包含 canonical、Open Graph 和 Twitter Card",
-        "公开页面可被索引，认证、后台、OAuth、错误和安装页面标记 noindex",
-        "robots.txt 和 sitemap.xml 使用站点配置地址生成且不暴露私有路径",
-        "前后端相关测试、类型检查、构建和 Harness 验证通过"
+        "S3 密钥不出现在 GET /api/option",
+        "local 驱动拒绝路径穿越并原子写入",
+        "魔数识别拒绝 SVG 与伪造扩展名",
+        "s3 驱动用假服务测试通过"
       ]
     },
     {
-      "id": "antom-payment-security-hardening-plan",
-      "title": "Antom 支付安全加固实施计划",
+      "id": "image-studio-library",
+      "title": "后端：user_images、image_links、上传、图库 / 文件 / 连线接口",
       "status": "done",
-      "scope": ["docs/prd/antom-payment-security-hardening-plan.md", "docs/prd/INDEX.md"],
+      "scope": [
+        "model/",
+        "controller/",
+        "router/api-router.go",
+        "middleware/access_token_routes.go"
+      ],
       "acceptance": [
-        "记录 Antom 下单、Webhook、Inquiry 和入账链路的现状审计结果",
-        "定义金额、币种、订单归属、签名、幂等和额度上限的加固步骤",
-        "明确正常支付行为不变、异常订单拒绝和回滚方案",
-        "给出自动化测试、沙箱测试和上线验收标准",
-        "本 feature 只产出计划文档，不修改支付业务代码"
+        "跨用户与不存在资源均为 404",
+        "上传去重与上限生效",
+        "连线规则（自连 / 重复 / 成环 / 8 个来源）在服务端执行",
+        "三库全新安装与升级通过"
       ]
     },
     {
-      "id": "kucode-design-tokens",
-      "title": "KuCode 设计 token：琥珀主色、默认深色、图表主题",
-      "status": "in_progress",
-      "scope": ["web/src/styles/", "web/src/context/theme-provider.tsx", "web/src/lib/vchart.ts", "web/src/lib/use-chart-theme.ts", "web/index.html"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "默认深色，保留深/浅/跟随系统切换",
-        "图表跟随主题",
-        "tsgo、vitest、build 通过",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-remove-theme-presets",
-      "title": "取消用户可选主题预设与布局选项",
+      "id": "image-studio-canvases",
+      "title": "后端：画布三表与接口",
       "status": "done",
-      "scope": ["web/src/context/", "web/src/lib/theme-storage.ts", "web/src/components/theme-switch.tsx"],
+      "scope": [
+        "model/",
+        "controller/",
+        "router/api-router.go"
+      ],
       "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "删除 10 个预设及字体/圆角/缩放/布局选项",
-        "旧本地存储值被忽略并清理",
-        "tsgo、vitest、build 通过"
+        "空画布规则与冲突检查与 KuCode 13.3 一致",
+        "200 / 1,000 上限",
+        "并发 Clear canvas 只产生一张画布",
+        "三库全新安装与升级通过"
       ]
     },
     {
-      "id": "kucode-color-cleanup",
-      "title": "硬编码颜色改为 token",
+      "id": "image-studio-jobs",
+      "title": "后端：image_jobs、后台生图、结果入库（计费门槛）",
       "status": "done",
-      "scope": ["web/src/"],
+      "scope": [
+        "model/",
+        "controller/",
+        "service/ 新文件"
+      ],
       "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "Tailwind 调色板类为 0",
-        "剩余十六进制仅为 token 定义、画布配色、品牌/二维码等白名单"
+        "幂等键防止重复执行",
+        "假上游覆盖成功 / 拒绝 / 额度不足 / 超时 / 保存失败",
+        "未修改计费门槛文件",
+        "消费日志 quota 与任务记录一致"
       ]
     },
     {
-      "id": "kucode-provider-icons",
-      "title": "品牌图标全站单色",
-      "status": "in_progress",
-      "scope": ["web/src/lib/lobe-icon.tsx", "web/src/components/provider-badge.tsx", "web/src/assets/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "lobe 图标与首页客户端/模型图标改为单色 currentColor",
-        "撤销 homepage-client-brand-icons / homepage-model-brand-icons 的彩色图标",
-        "待办：后台上传的图片图标放入中性底色方块"
-      ]
-    },
-    {
-      "id": "kucode-ui-primitives",
-      "title": "components/ui 基础组件 KuCode 风格",
-      "status": "in_progress",
-      "scope": ["web/src/components/ui/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "不改 props 与行为",
-        "现有测试通过",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-console-shell",
-      "title": "控制台外框（侧栏/顶栏）KuCode 风格",
-      "status": "in_progress",
-      "scope": ["web/src/components/layout/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "保留侧栏/导航配置与角色控制",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-public-shell",
-      "title": "公共导航与页脚 KuCode 风格",
-      "status": "in_progress",
-      "scope": ["web/src/components/layout/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "保留受保护链接与 New API 默认值",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-brand-defaults",
-      "title": "KuCode 星芒 Logo 默认品牌",
-      "status": "in_progress",
-      "scope": ["web/public/kucode-mark.svg", "web/public/kucode-mark-mono.svg", "web/src/components/layout/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "新增 Logo 文件，不覆盖 logo.png/favicon",
-        "运营需在后台设置 SystemName=KuCode、Logo=/kucode-mark.svg、页脚，并清空自定义首页"
-      ]
-    },
-    {
-      "id": "kucode-home",
-      "title": "首页：严格照 KuCode（首屏/供应商/功能/步骤/代码示例/FAQ/CTA）",
-      "status": "in_progress",
-      "scope": ["web/src/features/home/", "web/src/components/dot-sphere/", "web/src/lib/dot-sphere/"],
-      "acceptance": [
-        "仅前端改动，后端零改动，变更只在 web/；首页模块删除为用户明确要求的例外",
-        "无定价区；区块标题按 KuCode 显示（2026-11-26 用户决定，KuCode 计划 D18，撤销原“只保留 sr-only”）；Hero 图标行显示目录全部供应商并用 KuCode 供应商标识补足到 10 个（D19）；FAQ 用后台 faq 数据，空则隐藏",
-        "保留后台自定义首页（URL/HTML/Markdown）与推广弹窗；社群链接等功能及后台配置保留，仅首页不展示",
-        "layout.browser.mjs 已更新但未运行",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-model-square",
-      "title": "模型广场 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/pricing/", "web/src/features/performance-metrics/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "全部筛选/排序/视图/分组定价保留",
-        "不新增 SLA 视图",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-auth-pages",
-      "title": "登录注册页 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/auth/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "认证逻辑零改动（Turnstile、密码加密、2FA、Passkey、OAuth、邮箱验证码）",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-console-overview",
-      "title": "Dashboard 总览 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/dashboard/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "原有数据与面板全部保留",
-        "待办：页头副标题（SectionPageLayout 无描述插槽）",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-api-keys",
-      "title": "API Key 页 KuCode 风格",
-      "status": "in_progress",
-      "scope": ["web/src/features/keys/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "表单字段与查看/复制行为不变",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-usage-logs",
-      "title": "使用日志 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/usage-logs/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "全部筛选、列、导出保留",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-audit-log",
-      "title": "审计日志 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/usage-logs/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "分类、筛选、权限不变",
-        "未做：按天分组、Sheet 详情",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-billing",
-      "title": "钱包页 KuCode 布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/wallet/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "所有支付方式流程不变（含 Antom Safari 预开窗口）",
-        "需沙箱验证各支付方式",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "kucode-docs",
-      "title": "文档页 Claude Docs 风格三栏布局",
-      "status": "in_progress",
-      "scope": ["web/src/features/docs/", "web/src/routes/docs/index.tsx", "web/src/assets/docs/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "仅前端改动：后端零改动，变更只在 web/；用户 2026-11-26 决定（KuCode 计划 D17）：文档页只保留 CC Switch 指南，其余 5 个客户端指南、FAQ、路由选项与路由规则、左侧导航/移动端 Sheet 去掉；模型改为 claude-opus-5-5（标题、Model 徽章、配置 Model 与 ANTHROPIC_MODEL）。保留 6 个步骤、每个代码块复制与“Configuration copied”提示、发布前提示，真实网关根地址填入配置",
-        "Claude Docs 布局（仅借布局与阅读模式，KuCode token，无 Anthropic 品牌）：单页正文 + ≥1280px “On this page” 滚动高亮；绿色只用于第 6 步状态提示",
-        "不新增：文档搜索、Copy page、反馈组件、上一页/下一页、?client= 深链",
-        "例外（用户 2026-11-26 决定，KuCode 计划 D16）：新增 CC Switch 指南（Claude compatible 组；安装/配置字段依据官方 README 与用户手册；指向 API 密钥页已有的 CC Switch 导入）及深/浅两版插画（web/src/assets/docs/*.webp，随站点主题切换，装饰性 alt=''）",
-        "features/docs/__tests__ 两个测试文件 5 个用例通过；七语言 i18n missing/extras 为 0",
-        "深色 1440/1100/390、浅色 1440/390 已用本地后端截图核对、无横向滚动；768/1920 与纯键盘操作待人工验收"
-      ]
-    },
-    {
-      "id": "kucode-restyle-t4",
-      "title": "其余页面仅换样式",
-      "status": "in_progress",
-      "scope": ["web/src/features/"],
-      "acceptance": [
-        "仅前端换肤：new-api 功能不删减，后端零改动，变更只在 web/",
-        "布局与行为不变",
-        "待办：渠道/系统设置区块框架与保存栏、筛选 chip、空状态的细化",
-        "浏览器视觉验收（375/768/1280/1920、深浅主题）待人工完成"
-      ]
-    },
-    {
-      "id": "onboarding-new-user-quota-switch",
-      "title": "注册赠送独立开关、邮箱前置开关与升级兼容（后端）",
+      "id": "image-studio-showcase",
+      "title": "后端：模板新列、12 张种子、导航模块、站点地图、保留命名空间",
       "status": "done",
-      "scope": ["setting/operation_setting/quota_setting.go", "model/user.go", "controller/user.go", "controller/email_binding.go", "controller/oauth*.go", "controller/option.go", "web/src/i18n/locales/"],
+      "scope": [
+        "model/image_generation.go",
+        "common/header_nav.go",
+        "controller/seo.go",
+        "pkg/jsplugin/routing.go",
+        "web/public/image-samples/"
+      ],
       "acceptance": [
-        "新增 quota_setting.new_user_quota_enabled（默认 false）与 new_user_quota_require_email（默认 true），沿用 GlobalConfig.Register",
-        "开关关闭时注册/绑定邮箱均不发放，QuotaForNewUser 原值保留；require_email=false 时注册完成即发放",
-        "TryGrantNewUserQuota 保留 lockForUpdate + NewUserQuotaRewarded 幂等，每人终身最多一次",
-        "历史站点 QuotaForNewUser>0 且无 enabled 键时启动自动启用，管理员显式关闭后不被覆盖",
-        "保存 QuotaForNewUser 校验 >=0 且不超上限；go test 与三库验证（如涉及）通过"
+        "种子只写一次且提示词与 samples.json 逐字一致",
+        "模板 URL 校验",
+        "模块关闭时 /api/images/config 404",
+        "/images 在保留命名空间中"
       ]
     },
     {
-      "id": "onboarding-setting-and-state",
-      "title": "onboarding_setting 配置、/api/status 公开字段与用户引导状态（后端）",
+      "id": "image-studio-web-foundation",
+      "title": "前端：路由、feature 骨架、api / hooks、纯函数移植、SafeImage、访问状态",
       "status": "done",
-      "scope": ["setting/operation_setting/onboarding_setting.go", "controller/misc.go", "relaykit/dto/user_settings.go", "controller/user.go", "router/", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/routes/images/",
+        "web/src/features/images/"
+      ],
       "acceptance": [
-        "新增 onboarding_setting 五项开关，默认全部开启",
-        "/api/status 返回 onboarding_* 与 new_user_quota_* 字段，new_user_quota_amount 仅在启用且金额>0 时为正",
-        "UserSetting 新增 onboarding_completed / onboarding_dismissed / onboarding_use_case（omitempty）",
-        "用户更新引导状态只改白名单字段，不覆盖其他 UserSetting；非法 use_case 被拒",
-        "go test 与 relaykit GOWORK=off go build 通过"
+        "移植的纯函数测试通过",
+        "SafeImage 拒绝不在白名单中的地址",
+        "i18n 缺失 / 多余为 0",
+        "build:check 通过"
       ]
     },
     {
-      "id": "onboarding-admin-settings-ui",
-      "title": "后台注册赠送开关与新手引导设置页（前端）",
+      "id": "image-studio-admin-ui",
+      "title": "前端：系统设置「生图」区块、模板管理界面",
       "status": "done",
-      "scope": ["web/src/features/system-settings/general/quota-settings-section.tsx", "web/src/features/system-settings/operations/", "web/src/features/system-settings/__tests__/", "web/src/lib/", "web/src/types/", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/system-settings/"
+      ],
       "acceptance": [
-        "额度设置新增注册赠送总开关与仅邮箱后发放开关；总开关关闭时金额置灰且保留原值；关闭邮箱前置有风险提示",
-        "新增 OnboardingSettingsSection 并注册到 operations section-registry，五项开关，总开关关闭时禁用子开关",
-        "status 类型包含新增字段；七语言 i18n 同步",
-        "typecheck、相关测试、lint、i18n:sync 通过"
+        "S3 Secret 只写",
+        "测试存储结果显示",
+        "模板管理功能与删除前一致"
       ]
     },
     {
-      "id": "onboarding-wizard-shell",
-      "title": "从 SetupWizard 抽离公共 WizardShell，/setup 完成后跳 /sign-in?from=setup（前端）",
+      "id": "image-studio-gallery",
+      "title": "前端：/images/gallery",
       "status": "done",
-      "scope": ["web/src/components/wizard/", "web/src/features/setup/"],
+      "scope": [
+        "web/src/features/images/",
+        "web/src/routes/images/"
+      ],
       "acceptance": [
-        "新增 web/src/components/wizard/wizard-shell.tsx 纯展示向导壳",
-        "/setup 改用 WizardShell，4 步校验、提交、视觉与无障碍行为不变，原有测试通过",
-        "/setup 提交成功后跳转 /sign-in?from=setup",
-        "typecheck、测试、build:check 通过"
+        "tab 与 URL 同步",
+        "未登录不请求 My images",
+        "详情链接只含 id"
       ]
     },
     {
-      "id": "onboarding-user-wizard-core",
-      "title": "用户 First Setup 路由、Step 1/2、自动触发、跳过持久化、重开入口与注册页赠送提示（前端）",
+      "id": "image-studio-composer",
+      "title": "前端：/images 左栏、任务提交与轮询、API 片段",
       "status": "done",
-      "scope": ["web/src/features/onboarding/", "web/src/routes/_authenticated/onboarding/", "web/src/features/auth/", "web/src/components/layout/", "web/src/features/dashboard/components/overview/overview-dashboard.tsx", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/images/"
+      ],
       "acceptance": [
-        "/onboarding 受保护路由使用 WizardShell；Step 1 三场景单选，cc_switch 关闭时文案调整",
-        "Step 2 额度区块按自用模式/余额/注册赠送待领三态展示，无阻塞式充值提示；原地一键建 Key 并可复制完整 Key，已有 Key 自动预选",
-        "仅在 onboarding_enabled && auto_open 时，满足条件的普通用户登录后自动进入；跳过/完成写入后端与按 user.id 隔离的本地缓存，刷新不再跳回",
-        "侧边栏或 Overview 提供重开入口，总开关关闭时隐藏；注册页按配置展示赠送提示",
-        "完整明文 Key 不写入 localStorage/URL；typecheck、测试、lint、build:check、i18n:sync 通过"
+        "四种访问状态",
+        "幂等键规则",
+        "轮询与恢复",
+        "API 片段不含用户提示词"
       ]
     },
     {
-      "id": "onboarding-user-wizard-connect",
-      "title": "用户 First Setup Step 3：CC Switch 内嵌、多语言代码、Playground 与一键测试请求（前端）",
+      "id": "image-studio-canvas",
+      "title": "前端：画布、连线、位置、意图参数",
       "status": "done",
-      "scope": ["web/src/features/onboarding/", "web/src/features/keys/components/dialogs/cc-switch-dialog.tsx", "web/src/features/playground/index.tsx", "web/src/routes/_authenticated/playground/index.tsx", "web/src/components/code-snippet-tabs.tsx", "web/src/lib/connect-snippets.ts", "web/src/features/keys/", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/images/"
+      ],
       "acceptance": [
-        "CCSwitchDialog 核心配置抽为可内嵌组件，/keys 原有行为不变",
-        "coding 场景内嵌 CC Switch 一键导入与手动配置；api 场景 curl/Python/Anthropic/Node 多 Tab 不截断且可复制；playground 场景带默认模型跳转",
-        "inline_test 开启时一键测试请求走现有 /v1/chat/completions 计费链路，展示成功/失败与耗时，成功后标记完成",
-        "typecheck、测试、lint、build:check、i18n:sync 通过"
+        "连线 / 解绑 / Undo",
+        "位置保存到服务端",
+        "恶意 ?edit= 被忽略",
+        "全键盘操作"
       ]
     },
     {
-      "id": "onboarding-admin-first-setup",
-      "title": "管理员无渠道首启引导（前端）",
+      "id": "image-studio-canvas-history",
+      "title": "前端：Clear canvas、History、多标签页",
       "status": "done",
-      "scope": ["web/src/routes/_authenticated/channels/index.tsx", "web/src/features/channels/index.tsx", "web/src/features/onboarding/", "web/src/routes/_authenticated/onboarding/", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/images/"
+      ],
       "acceptance": [
-        "开关满足且管理员渠道数为 0、未完成/未跳过时进入管理员向导；/sign-in?from=setup 登录自然衔接",
-        "三步：添加渠道（跳 /channels 可返回继续）→ 检查模型与连通性 → 复用建 Key 与测试请求",
-        "admin_guide_enabled 关闭或已有渠道时不进入；普通用户不进入管理员向导",
-        "typecheck、测试、lint、build:check、i18n:sync 通过"
+        "清空后 Undo 不留空画布",
+        "历史面板全键盘操作",
+        "409 冲突提示"
       ]
     },
     {
-      "id": "onboarding-overview-refine",
-      "title": "Overview 总览页兜底改造（前端）",
+      "id": "image-studio-integrations",
+      "title": "前端：Usage 联动、埋点、旧路由重定向、页脚与 SEO",
       "status": "done",
-      "scope": ["web/src/stores/auth-store.ts", "web/src/features/dashboard/components/overview/", "web/src/features/dashboard/lib/setup-guide.ts", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/usage-logs/",
+        "web/src/components/layout/",
+        "web/src/lib/seo.ts"
+      ],
       "acceptance": [
-        "引导未完成时隐藏重复 Recommended actions，高亮当前步骤并可原地建 Key；自用模式移除添加额度步骤",
-        "RequestPreview 不截断，新增 CC Switch/curl/Python Tab、/docs 与 Playground 入口",
-        "0 用量新用户显示中性 Not topped up yet，老用户余额耗尽仍为 Balance depleted",
-        "折叠/跳过状态按 user.id 隔离；typecheck、测试、lint、build:check、i18n:sync 通过"
+        "查看图片链接只对自己的图片日志出现",
+        "埋点不含提示词与 id",
+        "/image-generation 重定向"
       ]
     },
     {
-      "id": "playground-responses-image",
-      "title": "Playground 生图模型走 Responses 流式并展示图片（前后端）",
+      "id": "signup-gallery-spike",
+      "title": "调研与基线（方案 §11）",
       "status": "done",
-      "note": "2026-11-27 用户明确批准：不属于 user-onboarding-first-setup-plan.md，作为 Stage 3 内独立 feature 加入，不改变 Stage 3 out_of_scope 的其余约束",
-      "scope": ["router/relay-router.go", "controller/playground.go", "middleware/distributor.go", "middleware/access_token_routes.go", "relay/constant/relay_mode.go", "web/src/features/playground/", "web/src/i18n/locales/"],
+      "scope": [
+        "docs/prd/signup-to-gallery-plan.md §11"
+      ],
       "acceptance": [
-        "新增 POST /pg/responses（UserAuth + Distribute），分组校验、临时 token、/pg→/v1 改写与 Playground 计费分支与 /pg/chat/completions 一致",
-        "模型 supported_endpoint_types 含 image-generation 时 Playground 自动改用 /pg/responses 流式；其他模型仍走 chat/completions",
-        "解析 response.output_text.delta、response.output_item.done(image_generation_call.result)、response.completed/failed/error；图片在消息中展示",
-        "base64 图片不写入 localStorage，刷新后显示占位文案；七语言新增 key",
-        "go test 相关包、vitest、typecheck、lint、i18n:sync 通过"
+        "方案 §11 已填写且每条有依据",
+        "生产只读核对结果已记录",
+        "没有业务代码改动"
       ]
     },
     {
-      "id": "playground-claude-messages",
-      "title": "Playground Claude 模型走 Anthropic Messages（/pg/messages）（前后端）",
+      "id": "signup-gallery-promo-api",
+      "title": "后端：公开推广 DTO、recommended_start、当前用户推荐起点；后台表单字段",
       "status": "done",
-      "note": "2026-11-27 用户明确批准：解决透传渠道收到 OpenAI 格式 Playground 请求失败的问题，作为 Stage 3 内独立 feature 加入，不改变 Stage 3 out_of_scope 的其余约束",
-      "scope": ["router/relay-router.go", "controller/playground.go", "controller/playground_test.go", "middleware/access_token_routes.go", "middleware/distributor_test.go", ".harness/verify.sh", "web/src/features/playground/"],
+      "scope": [
+        "model/promotion.go",
+        "controller/promotion.go",
+        "web/src/features/promotions/"
+      ],
       "acceptance": [
-        "新增 POST /pg/messages（UserAuth + Distribute），分组校验、临时 token、/pg→/v1 改写与 Playground 计费分支与 /pg/chat/completions 一致",
-        "所有 /pg/* 请求转发前从请求体移除 group，透传渠道不再把 group 发往上游",
-        "模型 supported_endpoint_types 含 anthropic 且模型名含 claude（不区分大小写）时 Playground 改走 /pg/messages；生图模型仍走 /pg/responses，其余走 chat/completions",
-        "Messages 请求：system 消息合并为顶层 system，max_tokens 必填（未启用时用配置值），不发 temperature/top_p（当前 Claude 模型 400：Sampling parameters are not supported，2026-11-27 修正）与 penalty/seed（Playground 消息为纯文本，无图片转换）",
-        "解析 Messages 流式 text_delta/thinking_delta/error 与非流式 content[]，错误按 Claude 格式展示",
-        "go test 相关包、vitest、typecheck、lint 通过"
+        "公开接口 JSON 不含 channel_tag、计数、上限、首充规则、created_by",
+        "非法 recommended_start 被拒，老数据默认 none",
+        "self promotion-reward 对有归因用户返回 recommended_start，无归因时省略",
+        "后台表单可编辑推荐起点"
       ]
     },
     {
-      "id": "playground-inline-base64-images",
-      "title": "Playground 正文中的 base64 Markdown 图片渲染为图片（前端）",
+      "id": "signup-gallery-click",
+      "title": "前端：落地采集统一计点击（会话去重）",
       "status": "done",
-      "note": "2026-11-27 用户要求：chat/completions 返回的 ![image](data:image/...;base64,...)（如 Gemini 生图）超过 Markdown 解析上限后显示为原始 base64 文本",
-      "scope": ["web/src/features/playground/"],
+      "scope": [
+        "web/src/routes/__root.tsx",
+        "web/src/features/promotions/"
+      ],
       "acceptance": [
-        "流式与非流式助手正文中完整的 base64 Markdown 图片移入 message.images，用现有图片组件渲染，正文去掉对应文本",
-        "未写完的图片 Markdown 保持原样，后续分片补全后再提取；非图片 data URI 不处理",
-        "图片 base64 不写入 localStorage、不随下一轮请求作为文本发回（复用现有 images 逻辑）",
-        "vitest、typecheck、Playground lint 与 Harness 验证通过"
+        "带码访问任意页面计一次点击",
+        "同会话同码不重复计数",
+        "存储不可用时不崩溃"
       ]
     },
     {
-      "id": "playground-function-calling",
-      "title": "Playground 支持 function calling（手动回填工具结果）（前端）",
+      "id": "signup-gallery-signup-preview",
+      "title": "前端：注册页图库预览",
       "status": "done",
-      "note": "2026-11-27 用户要求。浏览器不执行工具，由用户手动填写结果后继续对话；后端中继已支持 tools，不改后端",
-      "scope": ["web/src/features/playground/", "web/src/components/ai-elements/tool.tsx", "web/src/i18n/locales/", "web/src/i18n/static-keys.ts", ".harness/verify.sh"],
+      "scope": [
+        "web/src/features/auth/sign-up/"
+      ],
       "acceptance": [
-        "参数面板可启用并编辑工具定义 JSON（OpenAI function 格式，也接受 name/description/parameters 或 input_schema 的简写），无效 JSON 有字段级提示且阻止发送",
-        "chat 格式发送 tools 并解析流式 delta.tool_calls（按 index 拼接参数）与非流式 message.tool_calls；Messages 格式转换为 Anthropic tools，解析 content_block_start(tool_use)/input_json_delta 与非流式 tool_use 块",
-        "助手消息展示工具调用（名称、参数），用户为每个调用填写结果后提交，按格式回填历史（chat：assistant.tool_calls + tool 消息；Messages：tool_use 块 + 下一条 user 的 tool_result 块）并继续对话",
-        "工具调用与结果随对话保存到 localStorage；生图（Responses）模型不发送工具",
-        "七语言新增文案；vitest、typecheck、Playground lint 与 Harness 验证通过"
+        "仅 recommended_start=images 且模块开启时显示",
+        "Showcase 失败或为空时不渲染",
+        "375px 无横向溢出、首个输入框在首屏"
       ]
     },
     {
-      "id": "playground-hosted-tools",
-      "title": "Playground 托管工具开关：联网搜索、抓取网页、代码执行（前端）",
+      "id": "signup-gallery-start-chooser",
+      "title": "前端 + 后端：「你想从哪里开始？」选择页",
       "status": "done",
-      "note": "2026-11-27 用户要求，选择由上游托管执行的方案。网关已支持各协议托管搜索的转换与计费，不改后端与计费",
-      "scope": ["web/src/features/playground/", "web/src/i18n/locales/", "web/src/i18n/static-keys.ts", ".harness/verify.sh"],
+      "scope": [
+        "web/src/features/onboarding/",
+        "web/src/features/auth/types.ts",
+        "controller/user.go UpdateUserOnboarding"
+      ],
       "acceptance": [
-        "参数面板新增联网搜索、抓取网页、代码执行开关，随配置保存；当前模型格式不支持的开关置灰并说明原因",
-        "Messages（Claude）请求附带 web_search / web_fetch / code_execution 服务端工具（限制 max_uses）；chat 请求开启联网搜索时发送 web_search_options；生图（Responses）不发送",
-        "解析流式与非流式 server_tool_use 及各类 *_tool_result 块，助手消息展示搜索词/网址/代码及结果（搜索结果、抓取页面、stdout/stderr/返回码、错误码）",
-        "Messages 文本引用（citations）与 chat 的 url_citation 注解进入现有 Sources 展示；server_tool_use 的 input_json_delta 不生成客户端工具调用",
-        "Messages 多轮回传原样保留服务端工具块与文本 citations，随对话保存到 localStorage",
-        "七语言新增文案；vitest、typecheck、Playground lint 与 Harness 验证通过"
+        "新增 images 选项，模块关闭时隐藏",
+        "推荐只影响顺序、标记与预选",
+        "images / playground 一步完成并直接进入",
+        "coding / api 与跳过行为不变"
       ]
     },
     {
-      "id": "playground-openai-hosted-tools",
-      "title": "Playground 按模型原生端点路由托管工具：Responses / Messages（前端）",
+      "id": "signup-gallery-welcome",
+      "title": "图库欢迎面板、首跑提示、首图下一步、充值回流",
       "status": "done",
-      "note": "2026-11-27 用户要求「openai接口也要支持」，并明确按端点判断：模型目录 supported_endpoint_types 含 openai-response 的模型开启托管工具时改走 /pg/responses，含 anthropic 的改走 /pg/messages（两者都有优先 Responses），都没有仍用 web_search_options；不按模型名判断；不改后端与计费",
-      "scope": ["web/src/features/playground/", "web/src/i18n/locales/", ".harness/verify.sh"],
+      "scope": [
+        "web/src/features/images/",
+        "web/src/features/wallet/",
+        "controller/user.go 用户设置白名单"
+      ],
       "acceptance": [
-        "支持 openai-response 端点的模型：托管工具支持网络搜索与代码执行（抓取网页置灰），开启任一时该轮请求走 /pg/responses 流式，tools 为 web_search / code_interpreter，并 include 搜索来源与代码输出；支持 anthropic 端点（无 openai-response）的模型开启托管工具时该轮走 /pg/messages，三个工具都可用；未开启时仍走 chat",
-        "Responses 请求携带函数工具（扁平 function 定义），解析 output_item.added(function_call) 与 function_call_arguments.delta 生成可回填的工具调用；回传历史为 function_call + function_call_output",
-        "解析 web_search_call / code_interpreter_call 输出项并以现有托管工具卡片展示（搜索词、来源、代码与日志、失败状态）；output_text.annotation.added 的 url_citation 进入 Sources",
-        "Responses 托管调用项随对话保存到 localStorage；生图模型请求体不变",
-        "vitest、typecheck、Playground lint 与 Harness 验证通过"
+        "欢迎面板显示条件正确且关闭后跨设备不再显示",
+        "首图成功后下一步卡片只出现一次",
+        "充值成功页在有标记时显示回到 Images",
+        "不改支付回跳 URL"
       ]
     },
     {
-      "id": "playground-browser-tools",
-      "title": "Playground 浏览器内自动执行自定义工具（前端）",
-      "status": "pending",
-      "note": "2026-11-27 用户要求，排在 playground-hosted-tools 之后单独实现",
-      "scope": ["web/src/features/playground/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "工具定义可附带在浏览器内运行的实现，模型调用后自动执行并回填结果继续对话",
-        "执行隔离、超时与失败回填 is_error，用户可随时停止自动循环"
-      ]
-    },
-    {
-      "id": "analytics-setting-and-model",
-      "title": "行为埋点配置、哈希盐、/api/status 字段、behavior_events 表与留存清理（后端）",
+      "id": "signup-gallery-reward-banner",
+      "title": "前端：恢复体验券 Banner",
       "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["setting/operation_setting/analytics_setting.go", "controller/option.go", "controller/misc.go", "model/behavior_event.go", "model/main.go", "service/", "main.go", "web/src/i18n/locales/"],
+      "scope": [
+        "web/src/features/promotions/components/promotion-reward-banner.tsx",
+        "web/src/routes/_authenticated/",
+        "web/src/features/images/"
+      ],
       "acceptance": [
-        "analytics_setting 四项配置及默认值（enabled=false、sample_rate=100、retention_days=90、respect_dnt=true），越界被拒",
-        "哈希盐仅主节点生成且幂等；GET /api/option、/api/status 不返回盐，PUT /api/option 不可写盐",
-        "/api/status 仅新增 analytics_enabled / analytics_sample_rate / analytics_respect_dnt",
-        "behavior_events 在 SQLite/MySQL/PostgreSQL AutoMigrate 幂等，ClickHouse 独立建表含 TTL",
-        "重复 event_id 批量写入不报错且只存一行；仅主节点按 retention_days 分批清理"
+        "pending_email 时在控制台与 Images 显示",
+        "三种邮箱状态文案正确",
+        "领取成功后消失并刷新余额"
       ]
     },
     {
-      "id": "analytics-ingest-pipeline",
-      "title": "POST /api/analytics/events 上报、白名单脱敏、actor_hash、限流与异步批量写入（后端）",
+      "id": "signup-gallery-inapp-browser",
+      "title": "前端：App 内置浏览器识别与提示",
       "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["router/api-router.go", "middleware/", "service/analytics_*.go", "controller/analytics.go", "dto/"],
+      "scope": [
+        "web/src/features/auth/"
+      ],
       "acceptance": [
-        "公开上报接口：专用限流 + 32KB / 50 条上限 + TryUserAuth，始终返回 202",
-        "事件名、props 键与枚举字段严格白名单，路由模板化并剥离 query/hash",
-        "actor_hash = HMAC-SHA256(盐, u:user_id) 前 32 位，跨设备一致，匿名为空",
-        "有界通道 4096、满 100 条或 2 秒批量写入，队列满丢弃不阻塞，退出时 flush"
+        "UA 样本单测通过（普通浏览器不误判）",
+        "内置浏览器中隐藏 WebView 会拒绝的 OAuth 并显示复制链接提示",
+        "邮箱注册始终可用"
       ]
     },
     {
-      "id": "analytics-sdk-core",
-      "title": "web/src/lib/analytics 埋点 SDK 核心（前端）",
+      "id": "signup-gallery-post-signup",
+      "title": "前端：注册后自动登录，进入选择页",
       "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["web/src/lib/analytics/"],
+      "scope": [
+        "web/src/features/auth/sign-up/"
+      ],
       "acceptance": [
-        "device_id / session_id（30 分钟轮换）生成与存储容错",
-        "client_type 含 Electron 识别，环境字段只报枚举，无原始 UA 与指纹",
-        "前端脱敏与白名单与后端一致，/api/analytics/ 防递归",
-        "批量队列（上限 100、满 20 或 5 秒 flush）、离页 flush、确定性采样、DNT",
-        "analytics.test.ts 覆盖上述场景"
+        "注册成功后自动登录并到达选择页",
+        "Turnstile 开启时取新 token 后登录，取不到则回退 /sign-in",
+        "密码不进入存储、URL、日志、埋点"
       ]
     },
     {
-      "id": "analytics-sdk-integration",
-      "title": "SDK 挂载 __root.tsx / http-client.ts、性能与异常、业务 trackFeature 接入（前端）",
+      "id": "signup-gallery-funnel",
+      "title": "推广链接漏斗、埋点调用、后台展示",
       "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["web/src/routes/__root.tsx", "web/src/lib/http-client.ts", "web/src/lib/analytics/", "web/src/features/"],
+      "scope": [
+        "controller/promotion.go",
+        "model/promotion.go",
+        "web/src/features/promotions/"
+      ],
       "acceptance": [
-        "路由切换先 route.leave 后 route.enter，含 active_ms 与 reason",
-        "接口失败上报 api_error，401 重试成功与 /api/analytics/ 不上报",
-        "vital.* 与 runtime.* 事件只含数值与错误类型，不含 message",
-        "§5.2 各模块 trackFeature props 只含白名单枚举/布尔/计数"
-      ]
-    },
-    {
-      "id": "analytics-query-api",
-      "title": "/api/analytics/* 聚合查询、盐轮换与手动清理（后端）",
-      "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["controller/analytics.go", "service/analytics_*.go", "model/behavior_event.go", "router/api-router.go", "web/src/i18n/locales/"],
-      "acceptance": [
-        "overview / trends / devices / pages / features / health 六个接口仅 Admin 可访问",
-        "跨设备统计、时间窗口边界、本地小时换算、P50/P95 结果正确且三库一致",
-        "salt/rotate 与 expired 仅 Root，响应与审计不含盐值"
-      ]
-    },
-    {
-      "id": "analytics-admin-settings-ui",
-      "title": "系统设置「行为埋点」配置卡片（前端）",
-      "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["web/src/features/system-settings/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "启用开关、采样率 1-100、保留天数 7-365、DNT 开关，保存请求体正确且越界拦截",
-        "轮换盐与立即清理仅 Root 可见，ConfirmDialog 二次确认",
-        "七语言文案"
-      ]
-    },
-    {
-      "id": "analytics-dashboard-ui",
-      "title": "/analytics 行为分析四 Tab 管理看板（前端）",
-      "status": "done",
-      "note": "2026-11-27 用户要求按 docs/prd/behavior-analytics-prompts.md 构建",
-      "scope": ["web/src/routes/_authenticated/analytics/", "web/src/features/analytics/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "仅 Admin/Root 可访问，侧边栏入口",
-        "全局时间范围与端类型筛选写入 URL",
-        "Overview / Devices / Behavior / Health 四 Tab 按方案 §8.1 展示",
-        "加载、空数据、未启用、错误状态；@/lib/format 与 toIntlLocale；七语言"
-      ]
-    },
-    {
-      "id": "analytics-label-mapping",
-      "title": "行为分析看板埋点事件、功能模块与设备维度的七语言可读标签",
-      "status": "done",
-      "note": "2026-11-28 用户要求按 docs/prd/behavior-analytics-label-mapping-plan.md 构建（看板 i18n 完善，不改采集与后端）",
-      "scope": ["web/src/lib/analytics/whitelist.ts", "web/src/features/analytics/", "web/src/i18n/locales/"],
-      "acceptance": [
-        "26 个白名单事件、10 个功能模块、6 类 event_type 均有标签，白名单增删时 TypeScript 编译期报错",
-        "未知或历史事件名回退原始值，空值显示 Unknown",
-        "行为 Tab 三处面板显示可读名称，悬停可见原始 event_name / module；健康 Tab 复用统一标签",
-        "设备 Tab 的系统、浏览器、语言、主题枚举及 other/unknown 显示可读名称",
-        "七语言文案齐全，类型检查、定向 lint、analytics 测试与 Harness 验证通过"
+        "漏斗接口仅管理员可用，口径三库一致",
+        "起点选择分布、首图、首充计数正确",
+        "后台显示转化率且 0 时显示 —"
       ]
     }
   ],
   "out_of_scope": [
-    "采集任何用户输入、业务内容、明文身份或明文 IP（behavior-analytics-design.md §1 红线）",
-    "第三方分析 SDK 或外部上报服务",
-    "硬件 / Canvas / 字体等设备指纹",
-    "计费、额度与结算逻辑的任何改动",
-    "删除或精简 new-api 原有功能",
-    "修改受保护的项目标识",
-    "stage2 KuCode 换肤 in_progress 项的收尾与视觉验收",
-    "方案 behavior-analytics-design.md 以外的新需求"
+    "修改 relay、分发、计费规则、模型价格、支付回跳地址",
+    "修改推广归因口径（首次 / 末次）、返佣与 aff 逻辑",
+    "新的推广活动类型、券系统",
+    "推荐替用户跳转（推荐只影响选择页的顺序与预选）",
+    "多步蒙层导览、新增引导 / 导览 / 动画库",
+    "用 intent / scheme 强行跳出 App 内置浏览器",
+    "删除或精简 new-api 原有功能；修改受保护的项目标识",
+    "方案 docs/prd/signup-to-gallery-plan.md 以外的新需求"
   ]
 }

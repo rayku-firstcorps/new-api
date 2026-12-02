@@ -142,8 +142,8 @@ describe('analytics labels', () => {
   ]
 
   test('every whitelisted event, module and event type has a readable label', () => {
-    expect(eventNames).toHaveLength(26)
-    expect(modules).toHaveLength(10)
+    expect(eventNames).toHaveLength(40)
+    expect(modules).toHaveLength(11)
     expect(eventTypes).toHaveLength(6)
     for (const name of eventNames) {
       expect(eventNameLabel(t, name)).not.toBe(name)

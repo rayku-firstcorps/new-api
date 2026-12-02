@@ -1,0 +1,116 @@
+{
+  "model": "gpt-image-2.6-sunburst",
+  "modelNote": "Model id reported by the local custom image service (image-gen skill). Not a verified official model name; do not add it to image-models.ts without verification.",
+  "generatedAt": "2026-12-01",
+  "note": "The service ignored --size; the aspect ratio followed the prompt. width/height are the real PNG dimensions.",
+  "images": [
+    {
+      "file": "01-lighthouse-dusk.png",
+      "promptFile": "01-lighthouse-dusk.prompt.txt",
+      "prompt": "A lighthouse on a cliff at dusk, soft fog rolling in from the sea, warm light in the lantern room, film grain, muted colors",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2680569,
+      "group": null
+    },
+    {
+      "file": "02-isometric-desk.png",
+      "promptFile": "02-isometric-desk.prompt.txt",
+      "prompt": "Isometric illustration of a tiny developer desk: a laptop, a mechanical keyboard, a mug, a small plant and a desk lamp. Soft pastel colors, clean vector style, light background, no text",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1538180,
+      "group": null
+    },
+    {
+      "file": "03-ceramic-vase.png",
+      "promptFile": "03-ceramic-vase.prompt.txt",
+      "prompt": "Product photo of a matte ceramic vase with dried flowers on a linen tablecloth, soft window light from the left, shallow depth of field, neutral tones",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2218141,
+      "group": null
+    },
+    {
+      "file": "04-paper-cut-mountains.png",
+      "promptFile": "04-paper-cut-mountains.prompt.txt",
+      "prompt": "Layered paper-cut landscape of mountains at sunrise, amber and charcoal paper layers, subtle shadows between the layers, minimal",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2370566,
+      "group": null
+    },
+    {
+      "file": "05-fox-watercolor-a.png",
+      "promptFile": "05-fox-watercolor.prompt.txt",
+      "prompt": "Watercolor painting of a red fox curled up asleep in autumn leaves, loose brush strokes, white paper texture",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 3410820,
+      "group": "05-fox-watercolor"
+    },
+    {
+      "file": "05-fox-watercolor-b.png",
+      "promptFile": "05-fox-watercolor.prompt.txt",
+      "prompt": "Watercolor painting of a red fox curled up asleep in autumn leaves, loose brush strokes, white paper texture",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 3411809,
+      "group": "05-fox-watercolor"
+    },
+    {
+      "file": "06-rainy-street.png",
+      "promptFile": "06-rainy-street.prompt.txt",
+      "prompt": "A rainy city street at night seen from under an umbrella, neon reflections on wet pavement, cinematic, shallow depth of field, no readable signs",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2515262,
+      "group": null
+    },
+    {
+      "file": "07-moon-greenhouse.png",
+      "promptFile": "07-moon-greenhouse.prompt.txt",
+      "prompt": "An astronaut watering plants in a small greenhouse on the moon, Earth visible through the glass roof, cozy, detailed digital painting, vertical 2:3 portrait format",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 3245735,
+      "group": null
+    },
+    {
+      "file": "08-amber-dot-sphere.png",
+      "promptFile": "08-amber-dot-sphere.prompt.txt",
+      "prompt": "Abstract sphere made of thousands of tiny glowing amber dots on a near-black background, a ripple moving across the surface, macro, minimal, square 1:1 format",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2087165,
+      "group": null
+    },
+    {
+      "file": "09-ramen-top-down.png",
+      "promptFile": "09-ramen-top-down.prompt.txt",
+      "prompt": "Top-down photo of a bowl of ramen with a soft-boiled egg, scallions and nori on a dark wooden table, steam rising, natural light, square 1:1 format",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2848508,
+      "group": null
+    },
+    {
+      "file": "10-low-poly-island.png",
+      "promptFile": "10-low-poly-island.prompt.txt",
+      "prompt": "Low-poly 3D render of a small floating island with a cabin, pine trees and a waterfall, soft studio lighting, pastel sky",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1677952,
+      "group": null
+    },
+    {
+      "file": "11-cabin-reading-room.png",
+      "promptFile": "11-cabin-reading-room.prompt.txt",
+      "prompt": "Interior of a quiet reading room in a mountain cabin on a snowy afternoon. A worn leather armchair beside a tall window, a wool blanket over one arm, a stack of books on a small oak side table with a steaming cup of tea. Snow falling outside, pine trees fading into fog. Warm lamp light against the cool blue daylight, dust motes in the air. Photorealistic, 35mm lens, shallow depth of field, soft film grain, calm and cozy mood. No people, no text.",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2291528,
+      "group": null
+    }
+  ]
+}

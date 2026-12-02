@@ -129,8 +129,36 @@ var analyticsWhitelist = map[string]analyticsEventSpec{
 	"feature_use|auth.login_method_select": featureSpec(map[string]analyticsPropSpec{
 		"method": enumProp("password", "passkey", "oauth", "wechat"),
 	}),
+	// Image studio: counts and enums only, never a prompt, canvas name, image id or amount.
+	"feature_use|images.generate_submitted": featureSpec(map[string]analyticsPropSpec{"count": intProp(1, 8)}),
+	"feature_use|images.edit_submitted":     featureSpec(map[string]analyticsPropSpec{"count": intProp(1, 8)}),
+	"feature_use|images.generate_succeeded": featureSpec(map[string]analyticsPropSpec{
+		"edit":  analyticsBoolProp,
+		"count": intProp(0, 8),
+	}),
+	"feature_use|images.generate_failed": featureSpec(map[string]analyticsPropSpec{
+		"edit": analyticsBoolProp,
+		"failure_reason": enumProp("content_policy", "quota_insufficient", "upstream_error", "timeout",
+			"storage_error", "interrupted", "invalid_response", "source_unavailable", "model_unavailable", "other"),
+	}),
+	"feature_use|images.canvas_cleared":    featureSpec(nil),
+	"feature_use|images.history_opened":    featureSpec(nil),
+	"feature_use|images.link_created":      featureSpec(nil),
 	"feature_use|onboarding.step_complete": featureSpec(map[string]analyticsPropSpec{"step": intProp(0, 20)}),
 	"feature_use|onboarding.skip":          featureSpec(map[string]analyticsPropSpec{"step": intProp(0, 20)}),
+	// Sign-up → start chooser funnel: enums and booleans only, never a promotion code or channel.
+	"feature_use|onboarding.start_chosen": featureSpec(map[string]analyticsPropSpec{
+		"choice":      enumProp("images", "playground", "coding", "api"),
+		"recommended": analyticsBoolProp,
+	}),
+	"feature_use|auth.register_succeeded": featureSpec(map[string]analyticsPropSpec{
+		"method": enumProp("password", "oauth"),
+	}),
+	"feature_use|images.welcome_shown":     featureSpec(nil),
+	"feature_use|images.welcome_cta":       featureSpec(nil),
+	"feature_use|images.welcome_dismissed": featureSpec(nil),
+	"feature_use|images.intent_used":       featureSpec(map[string]analyticsPropSpec{"kind": enumProp("use", "edit")}),
+	"feature_use|images.next_step":         featureSpec(map[string]analyticsPropSpec{"action": enumProp("canvas", "gallery", "keys")}),
 	"perf_vital|vital.fcp":                 analyticsVitalSpec,
 	"perf_vital|vital.lcp":                 analyticsVitalSpec,
 	"perf_vital|vital.ttfb":                analyticsVitalSpec,

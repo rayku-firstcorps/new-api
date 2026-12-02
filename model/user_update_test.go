@@ -623,3 +623,28 @@ func TestValidateAuthSessionWithTxChecksAccessTokenIdentity(t *testing.T) {
 		})
 	}
 }
+
+func TestMergeUserSettingKeepsEarlierAndUnrelatedFields(t *testing.T) {
+	setupUserUpdateTestState(t)
+	user := createUserBindTestUser(t)
+	stored := dto.UserSetting{NotifyType: dto.NotifyTypeEmail, Language: "zhCN", SidebarModules: `{"chat":{"enabled":true}}`}
+	require.NoError(t, UpdateUserSetting(user.Id, stored))
+
+	first, err := MergeUserSetting(user.Id, func(setting *dto.UserSetting) { setting.OnboardingCompleted = true })
+	require.NoError(t, err)
+	assert.True(t, first.OnboardingCompleted)
+	second, err := MergeUserSetting(user.Id, func(setting *dto.UserSetting) { setting.ImagesNextStepShown = true })
+	require.NoError(t, err)
+
+	var reloaded User
+	require.NoError(t, DB.First(&reloaded, user.Id).Error)
+	want := stored
+	want.OnboardingCompleted, want.ImagesNextStepShown = true, true
+	assert.Equal(t, want, reloaded.GetSetting())
+	assert.Equal(t, want, second)
+
+	_, err = MergeUserSetting(user.Id+999, func(setting *dto.UserSetting) { setting.OnboardingCompleted = false })
+	require.Error(t, err)
+	_, err = MergeUserSetting(0, func(*dto.UserSetting) {})
+	require.Error(t, err)
+}

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"errors"
+	"net/http"
 	"strconv"
 
 	"github.com/QuantumNous/new-api/common"
@@ -56,7 +57,7 @@ func GetPublicPromotionLinkByCode(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, link)
+	common.ApiSuccess(c, link.ToPublic())
 }
 
 func AddPromotionLink(c *gin.Context) {
@@ -79,10 +80,32 @@ func UpdatePromotionLink(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	var link model.PromotionLink
-	if err := c.ShouldBindJSON(&link); err != nil {
+	body, err := c.GetRawData()
+	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	var link model.PromotionLink
+	if err := common.Unmarshal(body, &link); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	// An update body that does not mention recommended_start (an older admin page, a script)
+	// keeps the stored value instead of resetting it to "none".
+	var presence struct {
+		RecommendedStart *string `json:"recommended_start"`
+	}
+	if err := common.Unmarshal(body, &presence); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if presence.RecommendedStart == nil {
+		stored, err := model.GetPromotionLinkByID(id)
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		link.RecommendedStart = stored.RecommendedStart
 	}
 	link.Id = id
 	if err := model.UpdatePromotionLink(&link); err != nil {
@@ -270,4 +293,46 @@ func RecordPromotionClick(c *gin.Context) {
 		return
 	}
 	common.ApiSuccess(c, nil)
+}
+
+// GetPromotionFunnel returns the funnel of one link: GET /api/promotion/:id/funnel?start=&end=
+// (unix seconds, both optional).
+func GetPromotionFunnel(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		common.ApiErrorMsg(c, "invalid promotion id")
+		return
+	}
+	var start, end int64
+	for name, target := range map[string]*int64{"start": &start, "end": &end} {
+		raw := c.Query(name)
+		if raw == "" {
+			continue
+		}
+		value, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			common.ApiErrorMsg(c, "invalid time range")
+			return
+		}
+		*target = value
+	}
+	if err := model.ValidatePromotionFunnelRange(start, end); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	link, err := model.GetPromotionLinkByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			common.ApiErrorStatus(c, http.StatusNotFound, errors.New("promotion link not found"))
+			return
+		}
+		common.ApiError(c, err)
+		return
+	}
+	funnel, err := model.GetPromotionFunnel(link, start, end)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, funnel)
 }

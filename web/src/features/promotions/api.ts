@@ -24,7 +24,9 @@ import type {
   GetPromotionsParams,
   GetPromotionsResponse,
   PromotionFormData,
+  PromotionFunnel,
   PromotionLink,
+  PromotionPublicLink,
   PromotionRewardClaimResult,
   PromotionRewardInfo,
 } from './types'
@@ -45,7 +47,7 @@ export async function getPromotion(
 
 export async function getPublicPromotionByCode(
   code: string
-): Promise<ApiResponse<PromotionLink>> {
+): Promise<ApiResponse<PromotionPublicLink>> {
   const res = await api.get(`/api/promotion/public/${encodeURIComponent(code)}`)
   return res.data
 }
@@ -89,6 +91,14 @@ export async function getPromotionRegistrations(
   params: { p?: number; page_size?: number } = {}
 ): Promise<GetPromotionRegistrationsResponse> {
   const res = await api.get(`/api/promotion/${id}/registrations`, { params })
+  return res.data
+}
+
+export async function getPromotionFunnel(
+  id: number,
+  params: { start?: number; end?: number } = {}
+): Promise<ApiResponse<PromotionFunnel>> {
+  const res = await api.get(`/api/promotion/${id}/funnel`, { params })
   return res.data
 }
 

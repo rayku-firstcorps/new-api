@@ -84,6 +84,12 @@ const serverErrorMessageKeys = {
   TELEGRAM_BIND_USER_DELETED: 'This user account no longer exists.',
   TELEGRAM_BIND_USER_DISABLED: 'This user account is disabled.',
   TELEGRAM_BIND_INTERNAL_ERROR: 'Telegram binding failed. Please try again.',
+  IMAGE_QUOTA_INSUFFICIENT:
+    'Not enough credits to generate this image. Add credits and try again.',
+  IMAGE_ALREADY_RUNNING:
+    'This image is already being generated and cannot be canceled.',
+  IMAGE_BUSY: 'Too many image requests. Please wait a moment and try again.',
+  IMAGE_MODULE_DISABLED: 'Images are not available on this site.',
 } as const
 
 function isRecord(value: unknown): value is Record<string, unknown> {

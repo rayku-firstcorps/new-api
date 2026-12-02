@@ -5,6 +5,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -227,6 +228,11 @@ func main() {
 	InjectUmamiAnalytics()
 	InjectGoogleAnalytics()
 
+	// 图片工作室读取内嵌的示例图（仅 /image-samples/*.webp）
+	if distFS, err := fs.Sub(buildFS, "web/dist"); err == nil {
+		service.SetImageSampleFS(distFS)
+	}
+
 	// 设置路由
 	router.SetRouter(server, router.WebAssets{
 		BuildFS:   buildFS,
@@ -264,6 +270,9 @@ func main() {
 	if err := srv.Shutdown(ctx); err != nil {
 		common.SysError(common.LogText("server forced to shutdown: %v", err))
 	}
+	// Image studio jobs run in the background past the HTTP handlers; wait for them
+	// within the same budget. Jobs still running are marked interrupted by the reaper.
+	service.WaitImageStudioJobs(ctx)
 	service.StopAnalyticsWriter(ctx)
 	// 内存中的看板数据保存入库，避免重启丢失未落库数据 (issue #5679)
 	if common.DataExportEnabled {
@@ -367,6 +376,9 @@ func InitResources() error {
 		}
 		if err := model.MigrateSensitiveWords(); err != nil {
 			common.SysError(common.LogText("failed to migrate sensitive words: %s", err.Error()))
+		}
+		if err := model.SeedImageStudioShowcase(); err != nil {
+			common.SysError(common.LogText("failed to seed image studio showcase: %s", err.Error()))
 		}
 	}
 	model.InitOptionMap()

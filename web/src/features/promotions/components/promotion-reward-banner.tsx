@@ -17,9 +17,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useRouter, useRouterState } from '@tanstack/react-router'
 import { Gift, Mail, Sparkles } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -41,6 +41,11 @@ import {
   getPromotionRewardStatusLabel,
   sanitizePromotionBannerHtml,
 } from '../lib'
+import {
+  dismissRewardBanner,
+  isRewardBannerDismissed,
+  isRewardBannerQuietRoute,
+} from '../lib/reward-banner-dismissal'
 
 function BannerContent({
   format,
@@ -66,26 +71,37 @@ export function PromotionRewardBanner() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const setUser = useAuthStore((s) => s.auth.setUser)
-  const [dismissed, setDismissed] = useState(false)
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  // Closing is remembered per user for this browser session, so both mounts (console layout and
+  // Images frame) and a full reload keep it closed. The state covers blocked storage.
+  const [closedInMemory, setClosedInMemory] = useState<string | null>(null)
   const [claiming, setClaiming] = useState(false)
+  // Mounted on the console layout and the Images frame, which signed-out visitors can open.
+  const signedIn = useAuthStore((s) => !!s.auth.user)
 
   const rewardQuery = useQuery({
     queryKey: ['self-promotion-reward'],
     queryFn: getSelfPromotionReward,
     staleTime: 60 * 1000,
+    enabled: signedIn,
   })
-
-  useEffect(() => {
-    setDismissed(false)
-  }, [
-    rewardQuery.data?.data?.promotion_code,
-    rewardQuery.data?.data?.reward_status,
-  ])
 
   const reward = rewardQuery.data?.data
   const banner = reward?.banner ?? DEFAULT_PROMOTION_REWARD_BANNER
 
+  const userId = useAuthStore((s) => s.auth.user?.id ?? 0)
+  const dismissId = `${userId}:${reward?.promotion_code ?? ''}`
+  const dismissed =
+    closedInMemory === dismissId ||
+    isRewardBannerDismissed(userId, reward?.promotion_code ?? '')
+  const dismiss = () => {
+    dismissRewardBanner(userId, reward?.promotion_code ?? '')
+    setClosedInMemory(dismissId)
+  }
+
   const shouldShow =
+    signedIn &&
+    !isRewardBannerQuietRoute(pathname) &&
     rewardQuery.data?.success &&
     reward?.has_pending_reward &&
     reward?.activity_type === 'trial_coupon' &&
@@ -146,8 +162,8 @@ export function PromotionRewardBanner() {
   if (!shouldShow || !reward) return null
 
   return (
-    <Dialog open={shouldShow} onOpenChange={(open) => setDismissed(!open)}>
-      <DialogContent className='dark:via-background border-warning/30 from-warning/10 to-info/10 dark:border-warning/30 dark:from-warning/10 dark:to-info/10 via-card max-w-xl overflow-hidden bg-linear-to-br p-0 shadow-xl'>
+    <Dialog open={shouldShow} onOpenChange={(open) => !open && dismiss()}>
+      <DialogContent className='border-warning/30 from-warning/10 via-card to-card max-w-xl overflow-hidden bg-linear-to-br p-0 shadow-xl'>
         <div className='p-6'>
           <div className='flex items-start gap-4'>
             <div className='bg-warning/10 text-warning dark:bg-warning/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl'>
@@ -198,7 +214,7 @@ export function PromotionRewardBanner() {
                 </Button>
                 <Button
                   variant='outline'
-                  onClick={() => setDismissed(true)}
+                  onClick={dismiss}
                   disabled={claiming}
                 >
                   {secondaryLabel}

@@ -44,6 +44,23 @@ const defaultContentSettings: ContentSettings = {
   MjForwardUrlEnabled: false,
   MjModeClearEnabled: false,
   MjActionCheckSuccessEnabled: false,
+  // Mirrors the server defaults (setting/operation_setting/image_studio_setting.go).
+  'image_studio_setting.models': '[]',
+  'image_studio_setting.max_prompt_chars': 32000,
+  'image_studio_setting.max_upload_bytes': 10 * 1024 * 1024,
+  'image_studio_setting.max_images_per_user': 5000,
+  'image_studio_setting.max_running_jobs_per_user': 2,
+  'image_studio_setting.jobs_per_minute_per_user': 6,
+  'image_studio_setting.job_timeout_seconds': 300,
+  'image_studio_setting.showcase_hosts': '[]',
+  'image_studio_setting.storage_driver': 'local',
+  'image_studio_setting.local_dir': 'image-studio',
+  'image_studio_setting.s3_endpoint': '',
+  'image_studio_setting.s3_region': '',
+  'image_studio_setting.s3_bucket': '',
+  'image_studio_setting.s3_prefix': '',
+  'image_studio_setting.s3_access_key_id': '',
+  'image_studio_setting.s3_force_path_style': false,
 }
 
 function resolveContentSettings(

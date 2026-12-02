@@ -13,6 +13,17 @@ describe('getRouteSeo', () => {
     )
   })
 
+  test('allows indexing of both Images pages', () => {
+    expect(getRouteSeo('/images', 'https://example.com')).toEqual({
+      canonicalUrl: 'https://example.com/images',
+      robots: 'index, follow',
+    })
+    expect(getRouteSeo('/images/gallery/', 'https://example.com')).toEqual({
+      canonicalUrl: 'https://example.com/images/gallery',
+      robots: 'index, follow',
+    })
+  })
+
   test('prevents indexing for authenticated and operational routes', () => {
     expect(getRouteSeo('/dashboard', 'https://example.com')).toEqual({
       canonicalUrl: 'https://example.com/dashboard',

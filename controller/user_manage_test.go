@@ -726,7 +726,7 @@ func TestUpdateUserSettingKeepsWhatTheRequestLeavesOut(t *testing.T) {
 }
 
 // The onboarding endpoint merges only its whitelisted fields into the stored
-// setting and rejects a use case outside coding / api / playground.
+// setting and rejects a use case outside images / coding / api / playground.
 func TestUpdateUserOnboardingOnlyChangesWhitelistedFields(t *testing.T) {
 	db := setupManageUserTestDB(t)
 	stored := dto.UserSetting{
@@ -758,6 +758,13 @@ func TestUpdateUserOnboardingOnlyChangesWhitelistedFields(t *testing.T) {
 	assert.Contains(t, put(`{"completed":true}`), `"success":true`)
 	require.NoError(t, db.First(&user, user.Id).Error)
 	want.OnboardingCompleted = true
+	assert.Equal(t, want, user.GetSetting())
+
+	assert.Contains(t, put(`{"use_case":"images"}`), `"success":true`)
+	assert.Contains(t, put(`{"images_welcome_dismissed":true}`), `"success":true`)
+	assert.Contains(t, put(`{"images_next_step_shown":true}`), `"images_next_step_shown":true`)
+	require.NoError(t, db.First(&user, user.Id).Error)
+	want.OnboardingUseCase, want.ImagesWelcomeDismissed, want.ImagesNextStepShown = "images", true, true
 	assert.Equal(t, want, user.GetSetting())
 
 	for _, body := range []string{`{"use_case":"hacking"}`, `{"use_case":""}`, `{}`, `{"language":"en"}`} {

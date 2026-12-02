@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Gift } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -32,12 +32,12 @@ import {
 } from '@/components/ui/dialog'
 import { Markdown } from '@/components/ui/markdown'
 
-import { getPublicPromotionByCode, recordPromotionClick } from '../api'
+import { getPublicPromotionByCode } from '../api'
 import {
   DEFAULT_PROMOTION_REWARD_BANNER,
   sanitizePromotionBannerHtml,
 } from '../lib'
-import type { PromotionLink, PromotionRewardBannerConfig } from '../types'
+import type { PromotionPublicLink, PromotionRewardBannerConfig } from '../types'
 
 const DEFAULT_LANDING_MIN_WIDTH = 960
 const DEFAULT_LANDING_MIN_HEIGHT = 720
@@ -79,7 +79,7 @@ export function PromotionLandingDialog() {
     queryFn: async () => {
       if (!promoCode) return null
       const res = await getPublicPromotionByCode(promoCode)
-      return (res.data || null) as PromotionLink | null
+      return (res.data || null) as PromotionPublicLink | null
     },
     enabled: !!promoCode,
     retry: false,
@@ -91,10 +91,7 @@ export function PromotionLandingDialog() {
       return DEFAULT_PROMOTION_REWARD_BANNER
     }
     return {
-      title:
-        link.landing_title ||
-        link.name ||
-        DEFAULT_PROMOTION_REWARD_BANNER.title,
+      title: link.landing_title || DEFAULT_PROMOTION_REWARD_BANNER.title,
       content_format:
         link.landing_content_format ||
         DEFAULT_PROMOTION_REWARD_BANNER.content_format,
@@ -118,15 +115,9 @@ export function PromotionLandingDialog() {
   )
   const heroMinHeight = Math.max(Math.round(popupMinHeight * 0.62), 360)
 
-  useEffect(() => {
-    if (!promoCode || dismissed || !linkQuery.data) return
-    recordPromotionClick(promoCode).catch(() => {
-      // Keep popup usable even if attribution write fails.
-    })
-  }, [dismissed, linkQuery.data, promoCode])
-
-  if (!promoCode || dismissed || linkQuery.isError || !linkQuery.data)
+  if (!promoCode || dismissed || linkQuery.isError || !linkQuery.data) {
     return null
+  }
 
   return (
     <Dialog open onOpenChange={(open) => setDismissed(!open)}>

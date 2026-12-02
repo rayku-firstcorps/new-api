@@ -473,6 +473,7 @@ var reservedRouteNamespaces = []string{
 	"/docs",
 	"/pricing",
 	"/rankings",
+	"/images",
 	"/user",
 	"/401",
 	"/403",

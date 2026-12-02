@@ -27,6 +27,7 @@ import { payMethodOf } from '@/lib/analytics/pay-method'
 import { getSelf } from '@/lib/api'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
+import { BackToImages } from './components/back-to-images'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
@@ -288,6 +289,7 @@ export function Wallet(props: WalletProps) {
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
+            <BackToImages toppedUp={!userLoading && (user?.quota ?? 0) > 0} />
             <div className='grid gap-4 xl:grid-cols-3'>
               <WalletStatsCard
                 user={user}

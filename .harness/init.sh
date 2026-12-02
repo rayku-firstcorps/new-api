@@ -46,7 +46,7 @@ fi
 
 # 3. 显示当前功能进度
 echo ""
-echo "[ 3/4 ] 当前功能状态（Stage 1）..."
+echo "[ 3/4 ] 当前功能状态..."
 if command -v jq &>/dev/null; then
   TOTAL=$(jq '.features | length' .harness/feature_list.json)
   DONE=$(jq '[.features[] | select(.status == "done")] | length' .harness/feature_list.json)

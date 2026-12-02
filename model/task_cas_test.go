@@ -63,6 +63,12 @@ func TestMain(m *testing.M) {
 		&SystemTask{},
 		&SystemTaskLock{},
 		&UserAccessToken{},
+		&UserImage{},
+		&ImageLink{},
+		&ImageCanvas{},
+		&ImageCanvasItem{},
+		&ImageCanvasState{},
+		&ImageJob{},
 	); err != nil {
 		panic("failed to migrate: " + err.Error())
 	}

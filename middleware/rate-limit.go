@@ -278,3 +278,10 @@ const (
 	analyticsRateLimitNum      = 120
 	analyticsRateLimitDuration = 60
 )
+
+// UserRateLimit limits one scope per authenticated user (never per IP) with an
+// explicit budget, for features whose limits are fixed by design rather than
+// by the shared environment settings. Use it after UserAuth.
+func UserRateLimit(scope string, maxRequestNum int, duration int64) func(c *gin.Context) {
+	return userRateLimitFactory(maxRequestNum, duration, "UR:"+scope)
+}

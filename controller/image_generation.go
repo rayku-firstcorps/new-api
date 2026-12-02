@@ -115,6 +115,17 @@ func AdminGetImageGenerationTemplate(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": t})
 }
 
+// respondImageGenerationTemplateWriteError answers a failed template write: a
+// rejected field is a 400 with a stable code, anything else keeps the old shape.
+func respondImageGenerationTemplateWriteError(c *gin.Context, err error) {
+	var message *common.Message
+	if errors.As(err, &message) {
+		common.ApiErrorStatus(c, http.StatusBadRequest, err, gin.H{"code": "IMAGE_TEMPLATE_INVALID"})
+		return
+	}
+	common.ApiError(c, err)
+}
+
 func AdminCreateImageGenerationTemplate(c *gin.Context) {
 	var input model.ImageGenerationTemplateInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -123,7 +134,7 @@ func AdminCreateImageGenerationTemplate(c *gin.Context) {
 	}
 	t, err := model.AdminCreateImageGenerationTemplate(&input)
 	if err != nil {
-		common.ApiError(c, err)
+		respondImageGenerationTemplateWriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": t})
@@ -146,7 +157,7 @@ func AdminUpdateImageGenerationTemplate(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "模板不存在"})
 			return
 		}
-		common.ApiError(c, err)
+		respondImageGenerationTemplateWriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": t})
@@ -191,6 +202,10 @@ type imageGenImportItem struct {
 	Prompt      string            `json:"prompt"`
 	ImageUrl    string            `json:"image_url"`
 	ImageUrls   common.RawMessage `json:"image_urls"`
+	ThumbUrl    string            `json:"thumb_url"`
+	Width       *int              `json:"width"`
+	Height      *int              `json:"height"`
+	Model       string            `json:"model"`
 	Tags        common.RawMessage `json:"tags"`
 	Sort        int               `json:"sort"`
 	Visible     bool              `json:"visible"`
@@ -284,6 +299,10 @@ func AdminImportImageGenerationTemplates(c *gin.Context) {
 			Prompt:      item.Prompt,
 			ImageUrl:    item.ImageUrl,
 			ImageUrls:   normalizeStringArrayField(item.ImageUrls),
+			ThumbUrl:    item.ThumbUrl,
+			Width:       item.Width,
+			Height:      item.Height,
+			Model:       item.Model,
 			Tags:        normalizeStringArrayField(item.Tags),
 			Sort:        item.Sort,
 			Visible:     item.Visible,

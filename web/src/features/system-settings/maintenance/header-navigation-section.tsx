@@ -55,6 +55,8 @@ const headerNavSchema = z.object({
   pricingRequireAuth: z.boolean(),
   rankingsEnabled: z.boolean(),
   rankingsRequireAuth: z.boolean(),
+  imagesEnabled: z.boolean(),
+  imagesRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
 })
@@ -89,6 +91,14 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.rankings?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.rankings.requireAuth
       : Boolean(config.rankings.requireAuth),
+  imagesEnabled:
+    config.images?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.images.enabled
+      : Boolean(config.images.enabled),
+  imagesRequireAuth:
+    config.images?.requireAuth === undefined
+      ? HEADER_NAV_DEFAULT.images.requireAuth
+      : Boolean(config.images.requireAuth),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -130,6 +140,11 @@ export function HeaderNavigationSection({
         ...(config.rankings ?? HEADER_NAV_DEFAULT.rankings),
         enabled: values.rankingsEnabled,
         requireAuth: values.rankingsRequireAuth,
+      },
+      images: {
+        ...(config.images ?? HEADER_NAV_DEFAULT.images),
+        enabled: values.imagesEnabled,
+        requireAuth: values.imagesRequireAuth,
       },
     }
 
@@ -178,7 +193,7 @@ export function HeaderNavigationSection({
   const accessModules: Array<{
     enabledKey: keyof HeaderNavFormValues
     requireAuthKey: keyof HeaderNavFormValues
-    requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled'
+    requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled' | 'imagesEnabled'
     title: string
     description: string
     requireAuthTitle: string
@@ -204,6 +219,19 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to view rankings'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the rankings page.'
+      ),
+    },
+    {
+      enabledKey: 'imagesEnabled',
+      requireAuthKey: 'imagesRequireAuth',
+      requireAuthDependsOn: 'imagesEnabled',
+      title: t('Images'),
+      description: t(
+        'Image studio and gallery. Configure image models before enabling.'
+      ),
+      requireAuthTitle: t('Require login to view images'),
+      requireAuthDescription: t(
+        'Visitors must authenticate before accessing the image pages.'
       ),
     },
   ]

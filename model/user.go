@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -186,6 +187,33 @@ func (user *User) SetSetting(setting dto.UserSetting) {
 		return
 	}
 	user.Setting = string(settingBytes)
+}
+
+// MergeUserSetting reads the user's setting JSON under a row lock, lets mutate change it and
+// writes it back in the same transaction, so concurrent partial updates (for example two
+// onboarding flags) cannot overwrite each other. Fields mutate does not touch are kept.
+func MergeUserSetting(userId int, mutate func(setting *dto.UserSetting)) (dto.UserSetting, error) {
+	if userId == 0 {
+		return dto.UserSetting{}, common.NewMessage("ID is empty!")
+	}
+	var merged dto.UserSetting
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var user User
+		if err := lockForUpdate(tx).Select("id", "setting").First(&user, "id = ?", userId).Error; err != nil {
+			return err
+		}
+		merged = user.GetSetting()
+		mutate(&merged)
+		settingBytes, err := common.Marshal(merged)
+		if err != nil {
+			return err
+		}
+		return tx.Model(&User{}).Where("id = ?", userId).Update("setting", string(settingBytes)).Error
+	})
+	if err != nil {
+		return dto.UserSetting{}, err
+	}
+	return merged, PublishUserAuthCache(userId)
 }
 
 func UpdateUserSetting(userId int, setting dto.UserSetting) error {
@@ -1009,6 +1037,7 @@ func (user *User) HardDelete() (int64, error) {
 	var tokens []Token
 	var deletedAuthVersion int64
 	var revokedAccessTokens int64
+	var images []UserImage
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		var err error
 		deletedAuthVersion, err = IncrementUserAuthVersionWithTx(tx, user.Id)
@@ -1027,10 +1056,16 @@ func (user *User) HardDelete() (int64, error) {
 		if err := deleteUserAuthenticationData(tx, user.Id); err != nil {
 			return err
 		}
+		if images, err = deleteUserImageStudioDataWithTx(tx, user.Id); err != nil {
+			return err
+		}
 		return tx.Unscoped().Delete(user).Error
 	})
 	if err != nil {
 		return 0, err
+	}
+	if len(images) > 0 && ImageFilesPurger != nil {
+		ImageFilesPurger(context.Background(), images)
 	}
 	if err := publishCommittedUserAuthVersion(user.Id, deletedAuthVersion); err != nil {
 		common.SysError(common.LogText("failed to publish auth tombstone after hard deleting user %d: %v", user.Id, err))

@@ -4,8 +4,10 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
@@ -70,7 +72,11 @@ func SitemapXML(c *gin.Context) {
 	var body strings.Builder
 	body.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
 	body.WriteString("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
-	for _, path := range publicSitemapPaths {
+	paths := publicSitemapPaths
+	if common.IsHeaderNavModulePubliclyVisible("images") {
+		paths = append(slices.Clone(paths), "/images", "/images/gallery")
+	}
+	for _, path := range paths {
 		body.WriteString("  <url><loc>")
 		body.WriteString(html.EscapeString(baseURL))
 		body.WriteString(path)

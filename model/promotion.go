@@ -24,6 +24,16 @@ const (
 	PromotionRewardStatusNone         = "none"
 )
 
+// Recommended start: which option the post-sign-up chooser lists first and
+// preselects. It never redirects anyone.
+const (
+	PromotionRecommendedStartNone       = "none"
+	PromotionRecommendedStartImages     = "images"
+	PromotionRecommendedStartPlayground = "playground"
+	PromotionRecommendedStartCoding     = "coding"
+	PromotionRecommendedStartAPI        = "api"
+)
+
 const (
 	PromotionBannerContentFormatPlainText = "plain_text"
 	PromotionBannerContentFormatMarkdown  = "markdown"
@@ -77,6 +87,7 @@ type PromotionLink struct {
 	LandingPrimaryButton   string         `json:"landing_primary_button" gorm:"type:varchar(100);not null;default:''"`
 	LandingSecondaryButton string         `json:"landing_secondary_button" gorm:"type:varchar(100);not null;default:''"`
 	ActivityType           string         `json:"activity_type" gorm:"type:varchar(32);not null;default:'quota_reward';index"`
+	RecommendedStart       string         `json:"recommended_start" gorm:"type:varchar(32);not null;default:'none'"`
 	RewardQuota            int            `json:"reward_quota" gorm:"type:int;not null;default:0"`
 	TrialCouponQuota       int            `json:"trial_coupon_quota" gorm:"type:int;not null;default:0"`
 	FirstTopupRewardQuota  int            `json:"first_topup_reward_quota" gorm:"type:int;not null;default:0"`
@@ -91,6 +102,55 @@ type PromotionLink struct {
 	CreatedAt              int64          `json:"created_at" gorm:"autoCreateTime;column:created_at"`
 	UpdatedAt              int64          `json:"updated_at" gorm:"autoUpdateTime;column:updated_at"`
 	DeletedAt              gorm.DeletedAt `json:"-" gorm:"index"`
+}
+
+// PromotionPublicLink is the only shape of a promotion link that
+// GET /api/promotion/public/:code returns to anonymous visitors. It carries
+// display fields only: no channel tag, counters, limits, first top-up rules,
+// owner or timestamps.
+type PromotionPublicLink struct {
+	Code                   string `json:"code"`
+	LandingTitle           string `json:"landing_title"`
+	LandingContentFormat   string `json:"landing_content_format"`
+	LandingContent         string `json:"landing_content"`
+	LandingImageUrl        string `json:"landing_image_url"`
+	LandingImagePosition   string `json:"landing_image_position"`
+	LandingMinWidth        int    `json:"landing_min_width"`
+	LandingMinHeight       int    `json:"landing_min_height"`
+	LandingPrimaryButton   string `json:"landing_primary_button"`
+	LandingSecondaryButton string `json:"landing_secondary_button"`
+	ActivityType           string `json:"activity_type"`
+	// DisplayRewardQuota is reward_quota for quota_reward, trial_coupon_quota
+	// for trial_coupon and 0 for none (quota units).
+	DisplayRewardQuota int    `json:"display_reward_quota"`
+	RecommendedStart   string `json:"recommended_start"`
+}
+
+// ToPublic builds the anonymous-visitor view of the link.
+func (link *PromotionLink) ToPublic() PromotionPublicLink {
+	activityType := link.EffectiveActivityType()
+	reward := 0
+	switch activityType {
+	case PromotionActivityQuotaReward:
+		reward = link.RewardQuota
+	case PromotionActivityTrialCoupon:
+		reward = link.EffectiveTrialCouponQuota()
+	}
+	return PromotionPublicLink{
+		Code:                   link.Code,
+		LandingTitle:           link.LandingTitle,
+		LandingContentFormat:   link.LandingContentFormat,
+		LandingContent:         link.LandingContent,
+		LandingImageUrl:        link.LandingImageUrl,
+		LandingImagePosition:   link.LandingImagePosition,
+		LandingMinWidth:        link.LandingMinWidth,
+		LandingMinHeight:       link.LandingMinHeight,
+		LandingPrimaryButton:   link.LandingPrimaryButton,
+		LandingSecondaryButton: link.LandingSecondaryButton,
+		ActivityType:           activityType,
+		DisplayRewardQuota:     reward,
+		RecommendedStart:       normalizePromotionRecommendedStart(link.RecommendedStart),
+	}
 }
 
 type PromotionRegistration struct {
@@ -163,6 +223,9 @@ type PromotionRewardStatusResponse struct {
 	Banner               PromotionRewardBannerConfig `json:"banner"`
 	PromotionCode        string                      `json:"promotion_code,omitempty"`
 	ChannelTag           string                      `json:"channel_tag,omitempty"`
+	// RecommendedStart is the current value of the link the user registered
+	// through. Omitted without attribution, when the link is gone, or when it is "none".
+	RecommendedStart string `json:"recommended_start,omitempty"`
 }
 
 func DefaultPromotionRewardQuota() int {
@@ -297,6 +360,14 @@ func normalizePromotionActivityType(activityType string) string {
 	return activityType
 }
 
+func normalizePromotionRecommendedStart(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return PromotionRecommendedStartNone
+	}
+	return value
+}
+
 func normalizePromotionRewardStatus(status string) string {
 	status = strings.TrimSpace(status)
 	if status == "" {
@@ -307,6 +378,7 @@ func normalizePromotionRewardStatus(status string) string {
 
 func normalizePromotionLinkDefaults(link *PromotionLink) {
 	link.ActivityType = normalizePromotionActivityType(link.ActivityType)
+	link.RecommendedStart = normalizePromotionRecommendedStart(link.RecommendedStart)
 	fillPromotionLandingDefaults(link)
 	if link.ActivityType == PromotionActivityQuotaReward && link.RewardQuota == 0 && link.FirstTopupRewardQuota == 0 {
 		link.RewardQuota = DefaultPromotionRewardQuota()
@@ -406,6 +478,13 @@ func validatePromotionLink(link *PromotionLink) error {
 	default:
 		return errors.New("invalid promotion activity type")
 	}
+	link.RecommendedStart = normalizePromotionRecommendedStart(link.RecommendedStart)
+	switch link.RecommendedStart {
+	case PromotionRecommendedStartNone, PromotionRecommendedStartImages, PromotionRecommendedStartPlayground,
+		PromotionRecommendedStartCoding, PromotionRecommendedStartAPI:
+	default:
+		return errors.New("invalid promotion recommended start")
+	}
 	normalizePromotionLinkDefaults(link)
 	return nil
 }
@@ -441,6 +520,7 @@ func UpdatePromotionLink(link *PromotionLink) error {
 		"landing_primary_button",
 		"landing_secondary_button",
 		"activity_type",
+		"recommended_start",
 		"reward_quota",
 		"trial_coupon_quota",
 		"first_topup_reward_quota",
@@ -1070,8 +1150,17 @@ func GetPromotionRewardStatus(user *User) (*PromotionRewardStatusResponse, error
 		}
 		return nil, err
 	}
+	recommendedStart := ""
+	var link PromotionLink
+	if err := DB.Select("recommended_start").First(&link, "id = ?", registration.PromotionLinkId).Error; err == nil {
+		if value := normalizePromotionRecommendedStart(link.RecommendedStart); value != PromotionRecommendedStartNone {
+			recommendedStart = value
+		}
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
 	if registration.ActivityType != PromotionActivityTrialCoupon || registration.RewardStatus != PromotionRewardStatusPendingEmail {
-		return &PromotionRewardStatusResponse{HasPendingReward: false}, nil
+		return &PromotionRewardStatusResponse{HasPendingReward: false, RecommendedStart: recommendedStart}, nil
 	}
 	allowedDomains := GetPromotionRewardAllowedEmailDomains()
 	return &PromotionRewardStatusResponse{
@@ -1087,6 +1176,7 @@ func GetPromotionRewardStatus(user *User) (*PromotionRewardStatusResponse, error
 		Banner:               GetPromotionRewardBannerConfig(),
 		PromotionCode:        registration.Code,
 		ChannelTag:           registration.ChannelTag,
+		RecommendedStart:     recommendedStart,
 	}, nil
 }
 

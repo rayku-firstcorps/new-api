@@ -359,6 +359,12 @@ func validateOptionValue(key string, value string) error {
 	if key == operation_setting.SystemTaskRetentionDaysOptionKey {
 		return operation_setting.ValidateSystemTaskRetentionDays(value)
 	}
+	if err := operation_setting.ValidateImageStudioOption(key, value); err != nil {
+		return err
+	}
+	if err := validateImageStudioStorageMove(key, value); err != nil {
+		return err
+	}
 	if key == "MaxTokenAutoGroups" {
 		return setting.ValidateMaxTokenAutoGroups(value)
 	}
@@ -366,6 +372,10 @@ func validateOptionValue(key string, value string) error {
 }
 
 func UpdateOption(key string, value string) error {
+	// The write-only S3 secret is never shown, so an empty save keeps it.
+	if key == operation_setting.ImageStudioS3SecretOptionKey && value == "" {
+		return nil
+	}
 	if IsRequestPolicyOption(key) {
 		return UpdateRequestPolicyOptions(map[string]string{key: value})
 	}
@@ -377,6 +387,9 @@ func UpdateOption(key string, value string) error {
 		return UpdateModelPricingOptions(map[string]string{key: value})
 	}
 	if err := validateOptionValue(key, value); err != nil {
+		return err
+	}
+	if err := validateImageStudioStorageReady(map[string]string{key: value}); err != nil {
 		return err
 	}
 	// Save to database first
@@ -404,6 +417,13 @@ func UpdateOptionsBulk(values map[string]string) error {
 	if len(values) == 0 {
 		return nil
 	}
+	if secret, ok := values[operation_setting.ImageStudioS3SecretOptionKey]; ok && secret == "" {
+		values = maps.Clone(values)
+		delete(values, operation_setting.ImageStudioS3SecretOptionKey)
+		if len(values) == 0 {
+			return nil
+		}
+	}
 	for key := range values {
 		if IsPasskeyDomainOption(key) {
 			_, err := UpdatePasskeyDomainOptions(values, false, "")
@@ -414,6 +434,9 @@ func UpdateOptionsBulk(values map[string]string) error {
 		if err := validateOptionValue(key, value); err != nil {
 			return err
 		}
+	}
+	if err := validateImageStudioStorageReady(values); err != nil {
+		return err
 	}
 	var policySnapshot *RequestPolicySnapshot
 	for key := range values {

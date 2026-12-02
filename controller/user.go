@@ -1538,9 +1538,11 @@ func UpdateUserSetting(c *gin.Context) {
 
 // UpdateUserOnboardingRequest carries the only fields a user may change about the first-setup guide.
 type UpdateUserOnboardingRequest struct {
-	Completed *bool   `json:"completed"`
-	Dismissed *bool   `json:"dismissed"`
-	UseCase   *string `json:"use_case"`
+	Completed              *bool   `json:"completed"`
+	Dismissed              *bool   `json:"dismissed"`
+	UseCase                *string `json:"use_case"`
+	ImagesWelcomeDismissed *bool   `json:"images_welcome_dismissed"`
+	ImagesNextStepShown    *bool   `json:"images_next_step_shown"`
 }
 
 // UpdateUserOnboarding merges the whitelisted onboarding fields into the caller's stored
@@ -1548,37 +1550,43 @@ type UpdateUserOnboardingRequest struct {
 // because it validates and rewrites the notification form on every call.
 func UpdateUserOnboarding(c *gin.Context) {
 	var req UpdateUserOnboardingRequest
-	if err := c.ShouldBindJSON(&req); err != nil || (req.Completed == nil && req.Dismissed == nil && req.UseCase == nil) {
+	if err := c.ShouldBindJSON(&req); err != nil || (req.Completed == nil && req.Dismissed == nil && req.UseCase == nil &&
+		req.ImagesWelcomeDismissed == nil && req.ImagesNextStepShown == nil) {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
-	if req.UseCase != nil && !slices.Contains([]string{"coding", "api", "playground"}, *req.UseCase) {
+	if req.UseCase != nil && !slices.Contains([]string{"coding", "api", "playground", "images"}, *req.UseCase) {
 		common.ApiErrorT(c, "Invalid onboarding use case")
 		return
 	}
 
-	user, err := model.GetUserById(c.GetInt("id"), true)
+	// Read-modify-write under a row lock: two quick PUTs for different flags both persist.
+	settings, err := model.MergeUserSetting(c.GetInt("id"), func(settings *dto.UserSetting) {
+		if req.Completed != nil {
+			settings.OnboardingCompleted = *req.Completed
+		}
+		if req.Dismissed != nil {
+			settings.OnboardingDismissed = *req.Dismissed
+		}
+		if req.UseCase != nil {
+			settings.OnboardingUseCase = *req.UseCase
+		}
+		if req.ImagesWelcomeDismissed != nil {
+			settings.ImagesWelcomeDismissed = *req.ImagesWelcomeDismissed
+		}
+		if req.ImagesNextStepShown != nil {
+			settings.ImagesNextStepShown = *req.ImagesNextStepShown
+		}
+	})
 	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	settings := user.GetSetting()
-	if req.Completed != nil {
-		settings.OnboardingCompleted = *req.Completed
-	}
-	if req.Dismissed != nil {
-		settings.OnboardingDismissed = *req.Dismissed
-	}
-	if req.UseCase != nil {
-		settings.OnboardingUseCase = *req.UseCase
-	}
-	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
 		common.ApiErrorT(c, "Update failed")
 		return
 	}
 	common.ApiSuccessT(c, "Settings updated", map[string]any{
-		"onboarding_completed": settings.OnboardingCompleted,
-		"onboarding_dismissed": settings.OnboardingDismissed,
-		"onboarding_use_case":  settings.OnboardingUseCase,
+		"onboarding_completed":     settings.OnboardingCompleted,
+		"onboarding_dismissed":     settings.OnboardingDismissed,
+		"onboarding_use_case":      settings.OnboardingUseCase,
+		"images_welcome_dismissed": settings.ImagesWelcomeDismissed,
+		"images_next_step_shown":   settings.ImagesNextStepShown,
 	})
 }

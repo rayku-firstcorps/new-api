@@ -78,6 +78,10 @@ export function resolveLegacyRoute(rawHref: string): string | null {
   if (pathname === '/forbidden') {
     return buildTargetHref('/403', source)
   }
+  // The old image gallery page became the Images gallery.
+  if (pathname === '/image-generation') {
+    return buildTargetHref('/images/gallery', source)
+  }
   if (pathname === '/console/topup') {
     return buildTargetHref('/wallet', source)
   }

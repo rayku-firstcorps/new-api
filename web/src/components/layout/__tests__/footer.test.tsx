@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   status: {} as Record<string, unknown>,
   config: {} as Record<string, unknown>,
   health: null as FooterHealth | null,
+  pathname: '/',
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -36,15 +37,20 @@ vi.mock('@tanstack/react-router', () => ({
     search?: { redirect?: string }
     className?: string
     children?: React.ReactNode
+    'aria-current'?: 'page'
   }) => (
     <a
       href={props.to}
       data-redirect={props.search?.redirect}
       className={props.className}
+      aria-current={props['aria-current']}
     >
       {props.children}
     </a>
   ),
+  useRouterState: (options: {
+    select: (s: { location: { pathname: string } }) => unknown
+  }) => options.select({ location: { pathname: state.pathname } }),
 }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -75,6 +81,7 @@ beforeEach(() => {
   state.status = {}
   state.config = { systemName: 'KuCode', logo: '/kucode-mark.svg' }
   state.health = null
+  state.pathname = '/'
 })
 
 describe('Footer', () => {
@@ -105,6 +112,23 @@ describe('Footer', () => {
       screen.getByText(/All product names, logos, and brands/)
     ).toBeTruthy()
   })
+
+  test.each(['/images', '/images/gallery'])(
+    'marks the Images link as the current page on %s',
+    (pathname) => {
+      state.links = [...NAV, { title: 'Images', href: '/images' }]
+      state.pathname = pathname
+      render(<Footer />)
+      const nav = screen.getByRole('navigation', { name: 'Footer' })
+      expect(within(nav).getByRole('link', { name: 'Images' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+      expect(
+        within(nav).getByRole('link', { name: 'Model Square' })
+      ).not.toHaveAttribute('aria-current')
+    }
+  )
 
   test('sends signed-out visitors of an auth-gated module to sign-in', () => {
     state.links = [{ ...NAV[2], requiresAuth: true }]

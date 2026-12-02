@@ -40,6 +40,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { login, wechatLoginByCode } from '@/features/auth/api'
+import { InAppBrowserNotice } from '@/features/auth/components/in-app-browser-notice'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import {
   AuthDivider,
@@ -47,7 +48,9 @@ import {
 } from '@/features/auth/components/oauth-providers'
 import { loginFormSchema } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
+import { useInAppBrowser } from '@/features/auth/hooks/use-in-app-browser'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
+import { isOAuthProviderBlockedInWebView } from '@/features/auth/lib/in-app-browser'
 import { beginPasskeyLogin, finishPasskeyLogin } from '@/features/auth/passkey'
 import {
   requestPasskeyAssertion,
@@ -107,6 +110,7 @@ export function UserAuthForm({
     validateTurnstile,
   } = useTurnstile()
   const { handleLoginResult } = useAuthRedirect()
+  const inAppBrowser = useInAppBrowser()
 
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
@@ -116,13 +120,19 @@ export function UserAuthForm({
     !passkeySupported ||
     (requiresLegalConsent && !agreedToLegal)
   const hasWeChatLogin = Boolean(status?.wechat_login)
+  // Providers hidden in an embedded browser must not leave a lone divider.
+  const isProviderHidden = (...names: string[]) =>
+    inAppBrowser.inApp && isOAuthProviderBlockedInWebView(...names)
   const hasOAuthLogin = Boolean(
     status?.github_oauth ||
     status?.discord_oauth ||
-    status?.oidc_enabled ||
+    (status?.oidc_enabled &&
+      !isProviderHidden('oidc', status.oidc_display_name ?? '')) ||
     status?.linuxdo_oauth ||
     status?.telegram_oauth ||
-    (status?.custom_oauth_providers?.length ?? 0) > 0
+    status?.custom_oauth_providers?.some(
+      (provider) => !isProviderHidden(provider.slug, provider.name)
+    )
   )
   const hasAlternativeLogin =
     passkeyLoginEnabled || hasWeChatLogin || hasOAuthLogin
@@ -358,6 +368,8 @@ export function UserAuthForm({
         className={cn('grid gap-4', className)}
         {...props}
       >
+        <InAppBrowserNotice />
+
         {hasAlternativeLogin && alternativeLoginMethods}
 
         {passwordLoginEnabled && (

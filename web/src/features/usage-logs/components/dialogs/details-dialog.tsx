@@ -107,6 +107,7 @@ import {
   RequestPluginAdminSteps,
   RequestPluginRecord,
 } from '../request-plugin-record'
+import { ViewImageRow } from '../view-image-row'
 import { DetailRow, DetailSection } from './log-detail-layout'
 
 // Maps a channel-update changed-field token (as recorded by the backend audit)
@@ -732,6 +733,13 @@ export function DetailsDialog(props: DetailsDialogProps) {
               mono
             />
           )}
+          <ViewImageRow
+            logType={props.log.type}
+            logUserId={props.log.user_id}
+            requestId={props.log.request_id}
+            requestPath={other?.request_path}
+            open={props.open}
+          />
 
           {props.isAdmin && props.log.channel > 0 && (
             <DetailRow

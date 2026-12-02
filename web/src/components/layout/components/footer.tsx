@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,7 +26,7 @@ import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
 import { buildFooterColumns, type FooterHealth } from '../lib/footer-columns'
-import { FOCUS_RING } from '../lib/public-chrome'
+import { FOCUS_RING, isNavLinkActive } from '../lib/public-chrome'
 import { useFooterHealth } from '../lib/use-footer-health'
 import { BrandLogoImage } from './brand-mark'
 
@@ -69,6 +69,8 @@ function FooterLinkItem(props: {
   href: string
   label: string
   requiresAuth?: boolean
+  /** The visitor is on this link's page (or a page below it). */
+  active?: boolean
 }) {
   if (props.href.startsWith('http')) {
     return (
@@ -96,13 +98,18 @@ function FooterLinkItem(props: {
   }
 
   return (
-    <Link to={props.href} className={FOOTER_LINK_CLASS}>
+    <Link
+      to={props.href}
+      aria-current={props.active ? 'page' : undefined}
+      className={cn(FOOTER_LINK_CLASS, props.active && 'text-foreground')}
+    >
       {props.label}
     </Link>
   )
 }
 
 function FooterColumnView(props: { column: RenderColumn }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   const headingId = `footer-${props.column.key}`
   return (
     <div>
@@ -119,6 +126,7 @@ function FooterColumnView(props: { column: RenderColumn }) {
               href={link.href}
               label={link.label}
               requiresAuth={link.requiresAuth}
+              active={isNavLinkActive(pathname, link.href)}
             />
           </li>
         ))}

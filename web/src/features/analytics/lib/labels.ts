@@ -79,10 +79,38 @@ export function eventNameLabel(t: TFunction, eventName: string): string {
       return t('Toggle sidebar')
     case 'auth.login_method_select':
       return t('Select login method')
+    case 'images.generate_submitted':
+      return t('Submit image generation')
+    case 'images.edit_submitted':
+      return t('Submit image edit')
+    case 'images.generate_succeeded':
+      return t('Image request succeeded')
+    case 'images.generate_failed':
+      return t('Image request failed')
+    case 'images.canvas_cleared':
+      return t('Clear image canvas')
+    case 'images.history_opened':
+      return t('Open canvas history')
+    case 'images.link_created':
+      return t('Link images')
     case 'onboarding.step_complete':
       return t('Complete onboarding step')
     case 'onboarding.skip':
       return t('Skip onboarding')
+    case 'onboarding.start_chosen':
+      return t('Choose where to start')
+    case 'auth.register_succeeded':
+      return t('Sign up')
+    case 'images.welcome_shown':
+      return t('Show gallery welcome')
+    case 'images.welcome_cta':
+      return t('Try a sample from the welcome panel')
+    case 'images.welcome_dismissed':
+      return t('Dismiss gallery welcome')
+    case 'images.intent_used':
+      return t('Open an image in the studio')
+    case 'images.next_step':
+      return t('Choose a next step after the first image')
     case 'vital.fcp':
       return t('First contentful paint')
     case 'vital.lcp':
@@ -123,6 +151,8 @@ export function featureModuleLabel(t: TFunction, module: string): string {
       return t('Preferences')
     case 'auth':
       return t('Authentication')
+    case 'images':
+      return t('Images')
     case 'onboarding':
       return t('Onboarding')
     default:

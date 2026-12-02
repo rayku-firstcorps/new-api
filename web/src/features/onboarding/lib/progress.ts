@@ -21,7 +21,7 @@ import type { AuthUser } from '@/stores/auth-store'
 
 import type { OnboardingProgress } from '../types'
 
-const USE_CASES = new Set<unknown>(['coding', 'api', 'playground'])
+const USE_CASES = new Set<unknown>(['coding', 'api', 'playground', 'images'])
 
 export function isOnboardingUseCase(
   value: unknown

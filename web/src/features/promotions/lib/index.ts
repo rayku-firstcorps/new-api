@@ -22,7 +22,7 @@ import type {
   PromotionActivityType,
   PromotionRewardBannerConfig,
   PromotionRewardStatus,
-} from './types'
+} from '../types'
 
 export const DEFAULT_TRIAL_COUPON_AMOUNT = 5
 

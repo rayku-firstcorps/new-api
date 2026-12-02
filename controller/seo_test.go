@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -50,4 +51,42 @@ func TestPublicSiteURLRejectsInvalidConfiguredAddress(t *testing.T) {
 
 	system_setting.ServerAddress = "https://user:secret@example.com"
 	assert.Equal(t, "http://localhost:3000", publicSiteURL())
+}
+
+func TestSitemapListsImagesOnlyWhenModuleIsPublic(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalAddress := system_setting.ServerAddress
+	common.OptionMapRWMutex.Lock()
+	originalOptions := common.OptionMap
+	common.OptionMapRWMutex.Unlock()
+	t.Cleanup(func() {
+		system_setting.ServerAddress = originalAddress
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = originalOptions
+		common.OptionMapRWMutex.Unlock()
+	})
+	system_setting.ServerAddress = "https://gateway.example.com"
+
+	engine := gin.New()
+	engine.GET("/sitemap.xml", SitemapXML)
+	sitemap := func(modules string) string {
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = map[string]string{"HeaderNavModules": modules}
+		common.OptionMapRWMutex.Unlock()
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+		require.Equal(t, http.StatusOK, recorder.Code)
+		return recorder.Body.String()
+	}
+
+	for _, modules := range []string{"", `{"images":{"enabled":false}}`, `{"images":{"enabled":true,"requireAuth":true}}`} {
+		body := sitemap(modules)
+		assert.NotContains(t, body, "/images", modules)
+		assert.Contains(t, body, "<loc>https://gateway.example.com/pricing</loc>")
+	}
+	body := sitemap(`{"images":{"enabled":true,"requireAuth":false}}`)
+	assert.Contains(t, body, "<loc>https://gateway.example.com/images</loc>")
+	assert.Contains(t, body, "<loc>https://gateway.example.com/images/gallery</loc>")
+	assert.Contains(t, body, "<loc>https://gateway.example.com/pricing</loc>")
+	assert.Len(t, publicSitemapPaths, 7, "the shared path list is not modified by the request")
 }

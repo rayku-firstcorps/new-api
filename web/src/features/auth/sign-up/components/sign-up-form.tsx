@@ -18,7 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -42,7 +48,8 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { register, wechatLoginByCode } from '@/features/auth/api'
+import { login, register, wechatLoginByCode } from '@/features/auth/api'
+import { InAppBrowserNotice } from '@/features/auth/components/in-app-browser-notice'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { registerFormSchema } from '@/features/auth/constants'
@@ -50,12 +57,18 @@ import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
 import { useEmailVerification } from '@/features/auth/hooks/use-email-verification'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
 import {
+  createTokenWaiter,
+  signInAfterRegister,
+} from '@/features/auth/lib/post-signup-login'
+import {
   getAffiliateCode,
   getPromotionCode,
   getRegistrationSource,
   saveAffiliateCode,
 } from '@/features/auth/lib/storage'
+import { isLoginChallenge } from '@/features/auth/secure-verification/api'
 import { useStatus } from '@/hooks/use-status'
+import { trackFeature } from '@/lib/analytics'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
@@ -72,7 +85,9 @@ export function SignUpForm({
   const [wechatCode, setWeChatCode] = useState('')
   const [isWeChatDialogOpen, setIsWeChatDialogOpen] = useState(false)
   const [isWeChatSubmitting, setIsWeChatSubmitting] = useState(false)
+  const [isSigningIn, setIsSigningIn] = useState(false)
   const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
+  const [tokenWaiter] = useState(createTokenWaiter)
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
 
   const { status } = useStatus()
@@ -84,6 +99,13 @@ export function SignUpForm({
     validateTurnstile,
   } = useTurnstile()
   const { redirectToLogin, handleLoginResult } = useAuthRedirect()
+  const handleTurnstileVerify = useCallback(
+    (token: string) => {
+      setTurnstileToken(token)
+      tokenWaiter.deliver(token)
+    },
+    [setTurnstileToken, tokenWaiter]
+  )
   const {
     isSending: isSendingCode,
     secondsLeft,
@@ -120,6 +142,10 @@ export function SignUpForm({
     true
   const hasWeChatLogin = Boolean(status?.wechat_login)
   const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
+  const passwordLoginEncryptionEnabled =
+    (status?.password_login_encryption_enabled ??
+      status?.data?.password_login_encryption_enabled ??
+      false) === true
 
   const wechatQrCodeUrl = useMemo(() => {
     return (
@@ -185,8 +211,8 @@ export function SignUpForm({
       })
 
       if (res?.success) {
-        toast.success(t('Account created! Please sign in'))
-        redirectToLogin()
+        trackFeature('auth.register_succeeded', { method: 'password' })
+        await signInAfterSignUp(data.username, data.password)
       } else {
         handleServerError(createServerError(res, t('Failed to create account')))
       }
@@ -196,7 +222,47 @@ export function SignUpForm({
       )
     } finally {
       setIsLoading(false)
+      setIsSigningIn(false)
     }
+  }
+
+  /**
+   * The new user is signed in with the credentials still in this form, so a
+   * phone user does not type them twice. The registration used up the human
+   * check's single-use token, so the widget is reset and a fresh one awaited.
+   * Anything that does not work out falls back to the sign-in page.
+   */
+  async function signInAfterSignUp(username: string, password: string) {
+    setIsSigningIn(true)
+    form.setValue('password', '')
+    form.setValue('confirmPassword', '')
+
+    const signedIn = await signInAfterRegister({
+      username,
+      password,
+      passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
+      turnstileEnabled: isTurnstileEnabled,
+      login,
+      getFreshTurnstileToken: () => {
+        const fresh = tokenWaiter.wait()
+        setTurnstileToken('')
+        setTurnstileWidgetKey((current) => current + 1)
+        return fresh
+      },
+    })
+
+    if (signedIn.ok) {
+      try {
+        // `false` is the second-step challenge (already sent to /otp) or a handler that
+        // could not continue (unmounted, session changed): only the latter needs the fallback.
+        const handled = await handleLoginResult(signedIn.data)
+        if (handled || isLoginChallenge(signedIn.data)) return
+      } catch {
+        // Fall through to the regular sign-in page.
+      }
+    }
+    toast.success(t('Account created! Please sign in'))
+    redirectToLogin()
   }
 
   async function handleSendVerificationCode() {
@@ -265,6 +331,8 @@ export function SignUpForm({
         className={cn('grid gap-4', className)}
         {...props}
       >
+        <InAppBrowserNotice />
+
         {oauthRegisterEnabled && (
           <OAuthProviders
             status={status}
@@ -395,7 +463,7 @@ export function SignUpForm({
             <Turnstile
               key={turnstileWidgetKey}
               siteKey={turnstileSiteKey}
-              onVerify={setTurnstileToken}
+              onVerify={handleTurnstileVerify}
             />
           </div>
         )}
@@ -418,7 +486,7 @@ export function SignUpForm({
           }
         >
           {isLoading ? <Loader2 className='h-4 w-4 animate-spin' /> : null}
-          {t('Create account')}
+          {isSigningIn ? t('Signing you in…') : t('Create account')}
         </Button>
       </form>
 

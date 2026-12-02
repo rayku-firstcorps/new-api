@@ -45,7 +45,7 @@ type LegalFlags = {
 const PRODUCT_LABELS: Record<string, string> = {
   '/pricing': 'Model Square',
   '/rankings': 'Rankings',
-  '/image-generation': 'Image Generation',
+  '/images': 'Images',
 }
 
 function findLink(links: TopNavLink[], href: string): TopNavLink | undefined {

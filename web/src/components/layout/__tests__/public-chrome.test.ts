@@ -33,7 +33,7 @@ const ALL_LINKS: TopNavLink[] = [
   link('Console', '/dashboard'),
   link('Model Square', '/pricing'),
   link('Rankings', '/rankings'),
-  link('Image Generation', '/image-generation'),
+  link('Images', '/images'),
   link('Docs', '/docs'),
   link('About', '/about'),
 ]
@@ -48,7 +48,7 @@ describe('splitNavLinks', () => {
       '/dashboard',
       '/pricing',
       '/rankings',
-      '/image-generation',
+      '/images',
     ])
     expect(groups.right.map((l) => l.href)).toEqual(['/docs', '/about'])
   })
@@ -75,6 +75,12 @@ describe('isNavLinkActive', () => {
     expect(isNavLinkActive('/pricing', '/')).toBe(false)
   })
 
+  test('Images stays highlighted on both of its pages', () => {
+    expect(isNavLinkActive('/images', '/images')).toBe(true)
+    expect(isNavLinkActive('/images/gallery', '/images')).toBe(true)
+    expect(isNavLinkActive('/images-faq', '/images')).toBe(false)
+  })
+
   test('other links match themselves and nested paths only', () => {
     expect(isNavLinkActive('/pricing', '/pricing')).toBe(true)
     expect(isNavLinkActive('/pricing/gpt-4o', '/pricing')).toBe(true)
@@ -98,7 +104,7 @@ describe('buildFooterColumns', () => {
     expect(hrefs).toEqual([
       '/pricing',
       '/rankings',
-      '/image-generation',
+      '/images',
       '/docs',
       '/keys',
       '/dashboard',
@@ -111,7 +117,7 @@ describe('buildFooterColumns', () => {
 
   test('follows the header gating: disabled modules disappear', () => {
     const links = ALL_LINKS.filter(
-      (l) => !['/rankings', '/image-generation', '/about'].includes(l.href)
+      (l) => !['/rankings', '/images', '/about'].includes(l.href)
     )
     const columns = buildFooterColumns(links, NO_LEGAL)
     expect(columns.map((c) => c.key)).toEqual(['product', 'developers'])

@@ -30,8 +30,14 @@ type ImageGenerationTemplate struct {
 	Tags        string `json:"tags" gorm:"type:text"`       // JSON 数组字符串
 	Sort        int    `json:"sort" gorm:"default:0;index"`
 	Visible     bool   `json:"visible" gorm:"not null;default:true;index"`
-	CreatedAt   int64  `json:"created_at" gorm:"autoCreateTime"`
-	UpdatedAt   int64  `json:"updated_at" gorm:"autoUpdateTime"`
+	// Width, Height, ThumbUrl and Model are nullable: rows made before the image
+	// studio have none of them. Model is a display label only.
+	Width     *int   `json:"width"`
+	Height    *int   `json:"height"`
+	ThumbUrl  string `json:"thumb_url" gorm:"type:text"`
+	Model     string `json:"model" gorm:"size:128"`
+	CreatedAt int64  `json:"created_at" gorm:"autoCreateTime"`
+	UpdatedAt int64  `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
 func (t *ImageGenerationTemplate) TableName() string {
@@ -63,15 +69,22 @@ func (t *ImageGenerationTemplate) GetImageUrlList() []string {
 }
 
 type ImageGenerationTemplateListItem struct {
-	Id            int      `json:"id"`
-	Title         string   `json:"title"`
-	Description   string   `json:"description"`
-	PromptExcerpt string   `json:"prompt_excerpt"`
-	ImageUrl      string   `json:"image_url"`
-	ImageUrls     []string `json:"image_urls"`
-	Tags          []string `json:"tags"`
-	CreatedAt     int64    `json:"created_at"`
-	UpdatedAt     int64    `json:"updated_at"`
+	Id            int    `json:"id"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	PromptExcerpt string `json:"prompt_excerpt"`
+	// Prompt is the full text: a template prompt is public content, and the
+	// gallery shows it under the picture.
+	Prompt    string   `json:"prompt"`
+	ImageUrl  string   `json:"image_url"`
+	ImageUrls []string `json:"image_urls"`
+	ThumbUrl  string   `json:"thumb_url"`
+	Width     *int     `json:"width"`
+	Height    *int     `json:"height"`
+	Model     string   `json:"model"`
+	Tags      []string `json:"tags"`
+	CreatedAt int64    `json:"created_at"`
+	UpdatedAt int64    `json:"updated_at"`
 }
 
 type ImageGenerationTemplateDetail struct {
@@ -81,6 +94,10 @@ type ImageGenerationTemplateDetail struct {
 	Prompt      string   `json:"prompt"`
 	ImageUrl    string   `json:"image_url"`
 	ImageUrls   []string `json:"image_urls"`
+	ThumbUrl    string   `json:"thumb_url"`
+	Width       *int     `json:"width"`
+	Height      *int     `json:"height"`
+	Model       string   `json:"model"`
 	Tags        []string `json:"tags"`
 	CreatedAt   int64    `json:"created_at"`
 	UpdatedAt   int64    `json:"updated_at"`
@@ -97,8 +114,13 @@ func (t *ImageGenerationTemplate) ToListItem() ImageGenerationTemplateListItem {
 		Title:         t.Title,
 		Description:   t.Description,
 		PromptExcerpt: excerpt,
+		Prompt:        t.Prompt,
 		ImageUrl:      t.ImageUrl,
 		ImageUrls:     t.GetImageUrlList(),
+		ThumbUrl:      t.ThumbUrl,
+		Width:         t.Width,
+		Height:        t.Height,
+		Model:         t.Model,
 		Tags:          t.GetTagList(),
 		CreatedAt:     t.CreatedAt,
 		UpdatedAt:     t.UpdatedAt,
@@ -113,6 +135,10 @@ func (t *ImageGenerationTemplate) ToDetail() ImageGenerationTemplateDetail {
 		Prompt:      t.Prompt,
 		ImageUrl:    t.ImageUrl,
 		ImageUrls:   t.GetImageUrlList(),
+		ThumbUrl:    t.ThumbUrl,
+		Width:       t.Width,
+		Height:      t.Height,
+		Model:       t.Model,
 		Tags:        t.GetTagList(),
 		CreatedAt:   t.CreatedAt,
 		UpdatedAt:   t.UpdatedAt,
@@ -126,6 +152,10 @@ type ImageGenerationTemplateExportItem struct {
 	Prompt      string   `json:"prompt"`
 	ImageUrl    string   `json:"image_url"`
 	ImageUrls   []string `json:"image_urls"`
+	ThumbUrl    string   `json:"thumb_url"`
+	Width       *int     `json:"width"`
+	Height      *int     `json:"height"`
+	Model       string   `json:"model"`
 	Tags        []string `json:"tags"`
 	Sort        int      `json:"sort"`
 	Visible     bool     `json:"visible"`
@@ -138,6 +168,10 @@ func (t *ImageGenerationTemplate) ToExportItem() ImageGenerationTemplateExportIt
 		Prompt:      t.Prompt,
 		ImageUrl:    t.ImageUrl,
 		ImageUrls:   t.GetImageUrlList(),
+		ThumbUrl:    t.ThumbUrl,
+		Width:       t.Width,
+		Height:      t.Height,
+		Model:       t.Model,
 		Tags:        t.GetTagList(),
 		Sort:        t.Sort,
 		Visible:     t.Visible,
@@ -288,22 +322,37 @@ type ImageGenerationTemplateInput struct {
 	Prompt      string `json:"prompt"`
 	ImageUrl    string `json:"image_url"`
 	ImageUrls   string `json:"image_urls"`
+	ThumbUrl    string `json:"thumb_url"`
+	Width       *int   `json:"width"`
+	Height      *int   `json:"height"`
+	Model       string `json:"model"`
 	Tags        string `json:"tags"`
 	Sort        int    `json:"sort"`
 	Visible     bool   `json:"visible"`
 }
 
+// applyImageGenerationTemplateInput copies every editable field of a validated input.
+func applyImageGenerationTemplateInput(t *ImageGenerationTemplate, input *ImageGenerationTemplateInput) {
+	t.Title = input.Title
+	t.Description = input.Description
+	t.Prompt = input.Prompt
+	t.ImageUrl = input.ImageUrl
+	t.ImageUrls = input.ImageUrls
+	t.ThumbUrl = input.ThumbUrl
+	t.Width = input.Width
+	t.Height = input.Height
+	t.Model = input.Model
+	t.Tags = input.Tags
+	t.Sort = input.Sort
+	t.Visible = input.Visible
+}
+
 func AdminCreateImageGenerationTemplate(input *ImageGenerationTemplateInput) (*ImageGenerationTemplate, error) {
-	t := &ImageGenerationTemplate{
-		Title:       input.Title,
-		Description: input.Description,
-		Prompt:      input.Prompt,
-		ImageUrl:    input.ImageUrl,
-		ImageUrls:   input.ImageUrls,
-		Tags:        input.Tags,
-		Sort:        input.Sort,
-		Visible:     input.Visible,
+	if err := ValidateImageGenerationTemplateInput(input); err != nil {
+		return nil, err
 	}
+	t := &ImageGenerationTemplate{}
+	applyImageGenerationTemplateInput(t, input)
 	if err := DB.Create(t).Error; err != nil {
 		return nil, err
 	}
@@ -316,14 +365,22 @@ func AdminUpdateImageGenerationTemplate(id int, input *ImageGenerationTemplateIn
 	if err := DB.First(t, id).Error; err != nil {
 		return nil, err
 	}
-	t.Title = input.Title
-	t.Description = input.Description
-	t.Prompt = input.Prompt
-	t.ImageUrl = input.ImageUrl
-	t.ImageUrls = input.ImageUrls
-	t.Tags = input.Tags
-	t.Sort = input.Sort
-	t.Visible = input.Visible
+	// An address saved before the safety check stays as it is, so an admin can
+	// still hide or retitle such a template; only changed addresses are checked.
+	checked := *input
+	if checked.ImageUrl == t.ImageUrl {
+		checked.ImageUrl = ""
+	}
+	if checked.ThumbUrl == t.ThumbUrl {
+		checked.ThumbUrl = ""
+	}
+	if checked.ImageUrls == t.ImageUrls {
+		checked.ImageUrls = ""
+	}
+	if err := ValidateImageGenerationTemplateInput(&checked); err != nil {
+		return nil, err
+	}
+	applyImageGenerationTemplateInput(t, input)
 	if err := DB.Save(t).Error; err != nil {
 		return nil, err
 	}
@@ -361,16 +418,12 @@ func AdminBatchCreateImageGenerationTemplates(inputs []ImageGenerationTemplateIn
 				strings.TrimSpace(input.ImageUrl) == "" {
 				continue
 			}
-			t := &ImageGenerationTemplate{
-				Title:       input.Title,
-				Description: input.Description,
-				Prompt:      input.Prompt,
-				ImageUrl:    input.ImageUrl,
-				ImageUrls:   input.ImageUrls,
-				Tags:        input.Tags,
-				Sort:        input.Sort,
-				Visible:     input.Visible,
+			// A row that fails validation is skipped; the caller counts it as failed.
+			if ValidateImageGenerationTemplateInput(&input) != nil {
+				continue
 			}
+			t := &ImageGenerationTemplate{}
+			applyImageGenerationTemplateInput(t, &input)
 			if err := tx.Create(t).Error; err != nil {
 				return err
 			}

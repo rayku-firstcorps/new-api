@@ -105,6 +105,19 @@ export const FILTER_TYPES = [
   'other',
 ] as const
 export const LOGIN_METHODS = ['password', 'passkey', 'oauth', 'wechat'] as const
+/** Why an image request failed (the server's enum), or `other` when it gave none. */
+export const IMAGE_FAILURE_REASONS = [
+  'content_policy',
+  'quota_insufficient',
+  'upstream_error',
+  'timeout',
+  'storage_error',
+  'interrupted',
+  'invalid_response',
+  'source_unavailable',
+  'model_unavailable',
+  'other',
+] as const
 export const LEAVE_REASONS = ['navigate', 'hide', 'unload'] as const
 export const NAV_TYPES = ['navigate', 'reload', 'back_forward'] as const
 export const ERROR_SOURCES = ['window', 'promise', 'react_boundary'] as const
@@ -125,6 +138,7 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 export type ModelTab = (typeof MODEL_TABS)[number]
 export type FilterType = (typeof FILTER_TYPES)[number]
 export type LoginMethod = (typeof LOGIN_METHODS)[number]
+export type ImageFailureReason = (typeof IMAGE_FAILURE_REASONS)[number]
 export type LeaveReason = (typeof LEAVE_REASONS)[number]
 export type NavType = (typeof NAV_TYPES)[number]
 export type ClientErrorSource = (typeof ERROR_SOURCES)[number]
@@ -218,8 +232,37 @@ const EVENT_SPECS = {
   'feature_use|auth.login_method_select': feature({
     method: en(LOGIN_METHODS),
   }),
+  // Image studio: counts and enums only, never a prompt, canvas name, image id or amount.
+  'feature_use|images.generate_submitted': feature({ count: int(1, 8) }),
+  'feature_use|images.edit_submitted': feature({ count: int(1, 8) }),
+  'feature_use|images.generate_succeeded': feature({
+    edit: bool,
+    count: int(0, 8),
+  }),
+  'feature_use|images.generate_failed': feature({
+    edit: bool,
+    failure_reason: en(IMAGE_FAILURE_REASONS),
+  }),
+  'feature_use|images.canvas_cleared': feature({}),
+  'feature_use|images.history_opened': feature({}),
+  'feature_use|images.link_created': feature({}),
   'feature_use|onboarding.step_complete': feature({ step: int(0, 20) }),
   'feature_use|onboarding.skip': feature({ step: int(0, 20) }),
+  // Sign-up → start chooser funnel: enums and booleans only, never a promotion code or channel.
+  'feature_use|onboarding.start_chosen': feature({
+    choice: en(['images', 'playground', 'coding', 'api']),
+    recommended: bool,
+  }),
+  'feature_use|auth.register_succeeded': feature({
+    method: en(['password', 'oauth']),
+  }),
+  'feature_use|images.welcome_shown': feature({}),
+  'feature_use|images.welcome_cta': feature({}),
+  'feature_use|images.welcome_dismissed': feature({}),
+  'feature_use|images.intent_used': feature({ kind: en(['use', 'edit']) }),
+  'feature_use|images.next_step': feature({
+    action: en(['canvas', 'gallery', 'keys']),
+  }),
   'perf_vital|vital.fcp': VITAL,
   'perf_vital|vital.lcp': VITAL,
   'perf_vital|vital.ttfb': VITAL,
